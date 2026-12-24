@@ -1,0 +1,46 @@
+[
+  {
+    "categoria": "Cinema e TV",
+    "pergunta": "Em qual anime o protagonista usa a respiração do sol e carrega a irmã Nezuko?",
+    "opcoes": {
+      "A": "Naruto",
+      "B": "Demon Slayer",
+      "C": "Bleach",
+      "D": "One Piece"
+    },
+    "correta": "B"
+  },
+  {
+    "categoria": "Ciências",
+    "pergunta": "Qual unidade mede a diferença de potencial elétrico em um circuito?",
+    "opcoes": {
+      "A": "Ampère",
+      "B": "Ohm",
+      "C": "Volt",
+      "D": "Watt"
+    },
+    "correta": "C"
+  },
+  {
+    "categoria": "Geografia",
+    "pergunta": "Em qual zona da cidade do Rio de Janeiro ficam Campo Grande e Santa Cruz?",
+    "opcoes": {
+      "A": "Zona Sul",
+      "B": "Zona Norte",
+      "C": "Zona Central",
+      "D": "Zona Oeste"
+    },
+    "correta": "D"
+  },
+  {
+    "categoria": "Cultura Geral",
+    "pergunta": "Qual é a leitura em katakana usada para escrever nomes estrangeiros como 'Robson'?",
+    "opcoes": {
+      "A": "Hiragana",
+      "B": "Kanji",
+      "C": "Katakana",
+      "D": "Romaji"
+    },
+    "correta": "C"
+  }
+]

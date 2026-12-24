@@ -7,6 +7,8 @@ const PORT = 3000;
 const DIR = __dirname;
 const PAINEL_PATH = path.join(DIR, 'painel.html');
 const JOGO_PATH = path.join(DIR, 'index.html');
+const QUIZ_PATH = path.join(DIR, 'quiz', 'quiz.html');
+let modoJogoAtivo = 'desenho';
 
 let conexao = null;
 let reconnectTimer = null;
@@ -230,6 +232,27 @@ function servirArquivo(res, filePath) {
 
 const server = http.createServer(async (req, res) => {
   const urlLimpa = (req.url || '/').split('?')[0];
+  if (urlLimpa === '/api/modo' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    return res.end(JSON.stringify({ modo: modoJogoAtivo }));
+  }
+  if (urlLimpa === '/api/modo' && req.method === 'POST') {
+    let raw = '';
+    req.on('data', (c) => { raw += c; if (raw.length > 4096) req.destroy(); });
+    req.on('end', () => {
+      try {
+        const body = JSON.parse(raw || '{}');
+        const m = String(body.modo || '');
+        if (['desenho', 'quiz', 'nenhum'].includes(m)) modoJogoAtivo = m;
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: true, modo: modoJogoAtivo }));
+      } catch (_) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false }));
+      }
+    });
+    return;
+  }
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
@@ -246,6 +269,17 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'GET' && (urlLimpa === '/jogo' || urlLimpa === '/jogo/')) {
     return servirArquivo(res, JOGO_PATH);
+  }
+
+  if (req.method === 'GET' && (urlLimpa === '/jogo/quiz' || urlLimpa === '/jogo/quiz/')) {
+    return servirArquivo(res, QUIZ_PATH);
+  }
+
+  if (req.method === 'GET' && urlLimpa.startsWith('/quiz/')) {
+    const rel = urlLimpa.slice('/quiz/'.length);
+    if (!rel.includes('..')) {
+      return servirArquivo(res, path.join(DIR, 'quiz', rel));
+    }
   }
 
   if (req.method === 'GET' && (urlLimpa === '/desenhos.js' || urlLimpa === '/banner-divas-feras.png' || urlLimpa === '/index.html')) {
