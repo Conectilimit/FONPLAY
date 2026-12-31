@@ -353,7 +353,15 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'GET' && urlLimpa === '/') {
     return servirArquivo(res, PAINEL_PATH, req);
+    if (req.method === 'GET' && (urlLimpa === '/manifest.fonplay.json' || urlLimpa === '/1798735805850.png')) {
+    const nomeArquivo = urlLimpa.slice(1);
+    const baseDir = path.resolve(DIR);
+    const alvo = path.resolve(baseDir, nomeArquivo);
+    if (alvo.startsWith(baseDir + path.sep) && fs.existsSync(alvo) && fs.statSync(alvo).isFile()) {
+      return servirArquivo(res, alvo, req);
+    }
   }
+}
 
   
   // vexa-banner-fonseca-route
