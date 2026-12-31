@@ -1,0 +1,7 @@
+{
+"name": "FONPLAY",
+"short_name": "FONPLAY",
+"start_url": "/",
+"display": "standalone",
+"background_color": "#000000"
+}
