@@ -150,7 +150,6 @@ function limparConexao() {
   }
 }
 
-
 function agendarReconexao(username) {
   if (desconexaoManual || !username) return;
   if (reconnectTimer) clearTimeout(reconnectTimer);
@@ -353,7 +352,9 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'GET' && urlLimpa === '/') {
     return servirArquivo(res, PAINEL_PATH, req);
-    if (req.method === 'GET' && (urlLimpa === '/manifest.fonplay.json' || urlLimpa === '/1798735805850.png')) {
+  }
+
+  if (req.method === 'GET' && (urlLimpa === '/manifest.fonplay.json' || urlLimpa === '/1798735805850.png')) {
     const nomeArquivo = urlLimpa.slice(1);
     const baseDir = path.resolve(DIR);
     const alvo = path.resolve(baseDir, nomeArquivo);
@@ -361,12 +362,9 @@ const server = http.createServer(async (req, res) => {
       return servirArquivo(res, alvo, req);
     }
   }
-}
 
-  
   // vexa-banner-fonseca-route
   if (req.method === 'GET' && (urlLimpa === '/assets/banner-fonseca.png' || urlLimpa === '/jogo/assets/banner-fonseca.png')) {
-    const fs = require('fs');
     const bannerPath = path.join(DIR, 'assets', 'banner-fonseca.png');
     if (!fs.existsSync(bannerPath)) {
       res.writeHead(404);
@@ -380,10 +378,10 @@ const server = http.createServer(async (req, res) => {
     });
     return fs.createReadStream(bannerPath).pipe(res);
   }
+
   // vexa-galaxia-mp4-route
   if (req.method === 'GET' && (urlLimpa === '/assets/galaxia.mp4' || urlLimpa === '/jogo/assets/galaxia.mp4')) {
     const mp4Path = path.join(DIR, 'assets', 'galaxia.mp4');
-    const fs = require('fs');
     if (!fs.existsSync(mp4Path)) {
       res.writeHead(404);
       return res.end('Video nao encontrado');
@@ -425,7 +423,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     return res.end('Arquivo jogo_v2 nao encontrado');
   }
-// vexa-jogo-v2-route-end
+  // vexa-jogo-v2-route-end
 
   if (req.method === 'GET' && (urlLimpa === '/jogo' || urlLimpa === '/jogo/')) {
     return servirArquivo(res, path.join(DIR, 'jogo_v2', 'solo.html'), req);
@@ -476,21 +474,21 @@ const server = http.createServer(async (req, res) => {
     if (!username) return sendJson(res, 400, { error: 'Informe um @usuario' });
 
     desconexaoManual = false;
-  reconnectTentativas = 0;
-  iniciarConexaoTikTok(username, false);
-  return sendJson(res, 200, status);
+    reconnectTentativas = 0;
+    iniciarConexaoTikTok(username, false);
+    return sendJson(res, 200, status);
   }
 
   if (req.method === "POST" && urlLimpa === "/api/disconnect") {
-  desconexaoManual = true;
-  usuarioAtivo = "";
-  limparConexao();
-  status.state = "disconnected";
-  status.message = "Desconectado";
-  addLog("Desconectado manualmente.");
-  broadcastEvento({ type: "bridge", state: status.state, message: status.message });
-  return sendJson(res, 200, status);
-}
+    desconexaoManual = true;
+    usuarioAtivo = "";
+    limparConexao();
+    status.state = "disconnected";
+    status.message = "Desconectado";
+    addLog("Desconectado manualmente.");
+    broadcastEvento({ type: "bridge", state: status.state, message: status.message });
+    return sendJson(res, 200, status);
+  }
 
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
   res.end('Não encontrado');
@@ -500,8 +498,6 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`Painel rodando em http://localhost:${PORT}`);
   console.log(`Jogo rodando em http://localhost:${PORT}/jogo`);
 });
-
-
 
 // vexa-quiz-static
 if (typeof app !== "undefined" && typeof express !== "undefined" && express.static) {
