@@ -1,13 +1,17 @@
 const CACHE_NAME = "fonplay-shell-v1";
 const STATIC_ASSETS = [
-  "./",
-  "./index.html",
-  "./manifest.fonplay.json"
+  "/",
+  "/manifest.fonplay.json",
+  "/1798735805850.png"
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(
+        STATIC_ASSETS.map((asset) => cache.add(asset).catch(() => null))
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -34,11 +38,13 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copy));
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put("/", copy));
+          }
           return res;
         })
-        .catch(() => caches.match("./index.html"))
+        .catch(() => caches.match("/") || caches.match("/index.html"))
     );
     return;
   }
@@ -47,7 +53,13 @@ self.addEventListener("fetch", (event) => {
     caches.match(request).then((cached) => {
       if (cached) return cached;
       return fetch(request).then((res) => {
-        if (res.ok && (request.destination === "style" || request.destination === "script" || request.destination === "image")) {
+        if (
+          res &&
+          res.ok &&
+          (request.destination === "style" ||
+            request.destination === "script" ||
+            request.destination === "image")
+        ) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
         }
