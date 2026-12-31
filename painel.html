@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="manifest" href="/manifest.fonplay.json" />
+  <link rel="icon" type="image/png" href="/1798735805850.png" />
+  <link rel="apple-touch-icon" href="/1798735805850.png" />
   <title>VEXA — Painel TikTok Live</title>
   <style>
     :root {
@@ -118,9 +122,9 @@
 
     <div class="card">
       <div class="row">
-        <input id="username" type="text" placeholder="@usuario_da_live" autocomplete="off"  value="robyfonsek"/>
+        <input id="username" type="text" placeholder="@usuario_da_live" autocomplete="off" value="robyfonsek" />
         <button class="btn-connect" id="btnConnect" type="button">Conectar</button>
-<a id="btn-abrir-jogo" href="/jogo" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:8px;text-decoration:none;font-weight:600;background:#2563eb;color:#fff;margin-left:8px;">Abrir jogo ↗</a>
+        <a id="btn-abrir-jogo" href="/jogo" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;justify-content:center;padding:10px 14px;border-radius:8px;text-decoration:none;font-weight:600;background:#2563eb;color:#fff;margin-left:8px;">Abrir jogo ↗</a>
         <button class="btn-disconnect" id="btnDisconnect" type="button">Desconectar</button>
         <button class="btn-clear" id="btnClear" type="button">Limpar tela</button>
       </div>
@@ -149,7 +153,8 @@
     const elGift = document.getElementById('cntGift');
     const elLike = document.getElementById('cntLike');
 
-    let clearedAt = 0;
+    let clearedCount = 0;
+    let manualClearMessage = false;
 
     async function postJson(url, payload) {
       const res = await fetch(url, {
@@ -180,12 +185,20 @@
       elGift.textContent = gifts;
       elLike.textContent = likes;
 
-      const visible = logs.slice(0, logs.length - clearedAt > 0 ? logs.length - clearedAt : 0);
+      if (clearedCount > logs.length) clearedCount = 0;
+      const visible = logs.slice(0, Math.max(0, logs.length - clearedCount));
+
       if (!logs.length) {
+        manualClearMessage = false;
         elLogs.innerHTML = 'Nenhum evento ainda.';
         return;
       }
-      elLogs.innerHTML = logs.map((line) => {
+      if (!visible.length && manualClearMessage) {
+        elLogs.innerHTML = 'Tela limpa (novos eventos continuam chegando).';
+        return;
+      }
+      manualClearMessage = false;
+      elLogs.innerHTML = visible.map((line) => {
         const div = document.createElement('div');
         div.className = 'log-line';
         div.textContent = line;
@@ -214,12 +227,26 @@
       renderStatus(data);
     });
 
-    document.getElementById('btnClear').addEventListener('click', () => {
+    document.getElementById('btnClear').addEventListener('click', async () => {
+      try {
+        const res = await fetch('/api/status', { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          clearedCount = Array.isArray(data.logs) ? data.logs.length : 0;
+        }
+      } catch {}
+      manualClearMessage = true;
       elLogs.innerHTML = 'Tela limpa (novos eventos continuam chegando).';
     });
 
     pollStatus();
     setInterval(pollStatus, 1500);
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
