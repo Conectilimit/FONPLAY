@@ -1,0 +1,248 @@
+=== TOPO E HUD ===
+
+  <div id="notificacoes-container" aria-live="polite"></div>
+
+  <div class="live-container">
+    <div class="top-bar">
+      <div class="tema-box">
+        <span class="tema-label">Tema do Desenho</span>
+        <div class="tema-valor" id="tema-texto">Carregando...</div>
+      </div>
+      <div class="timer-box" id="timer-texto">02:00</div>
+    </div>
+
+    <div class="stage-grid">
+      <div class="canvas-wrapper">
+        <canvas id="quadro" width="320" height="240"></canvas>
+
+        <div class="overlay-mensagem" id="overlay">
+          <div class="overlay-sub" id="overlay-sub">O desenho vai começar em</div>
+          <div class="overlay-numero" id="overlay-principal">3</div>
+        </div>
+
+        <div class="podio-tela" id="podio-tela">
+          <div class="podio-topo">🏆 Pódio da Rodada</div>
+          <div class="podio-palavra-revelada" id="podio-palavra"></div>
+          <div class="podio-arena" id="podio-arena"></div>
+          <div class="podio-aviso-clique" id="podio-aviso">Próximo desenho em 15s...</div>
+          <button type="button" id="btn-pular-podio" class="fonseca-podio-btn">Iniciar</button>
+        </div>
+      </div>
+
+      <div class="camera-slot" id="area-camera" onclick="tratarToqueCamera(event)">
+        <span class="camera-tag">📷 Câmera</span>
+        <video id="video-camera" class="espelhado" autoplay playsinline muted></video>
+        <div class="camera-placeholder" id="camera-placeholder">
+          <span id="camera-status">1 toque liga • 2 toques expande</span>
+        </div>
+        <span class="streamer-badge"><span class="live-dot"></span>Fonseca</span>
+
+        <div class="cam-hud-full" id="cam-hud-full">
+        <div class="cam-dock-dir" id="cam-dock-dir" aria-label="Controles da camera expandida">
+          <button class="cam-dock-btn" type="button" title="Placar Divas vs Feras" onclick="abrirPlacarDivasFeras()">DF</button>
+          <div class="cam-dock-audio">
+            <button class="cam-dock-mini" type="button" id="cam-dock-play" title="Play/Pause" onclick="alternarMusica(); syncCamDockAudio();">▶</button>
+<button class="cam-dock-mini" type="button" id="cam-dock-sfx" title="Efeito sonoro" onclick="alternarSfx(); syncCamDockAudio();">SFX</button>
+          </div>
+        </div>
+
+          <div class="cam-hud-topo">
+            <div class="cam-hud-tema-box">
+              <span class="cam-hud-tema-lbl">Tema</span>
+              <span class="cam-hud-tema-val" id="hud-tema">...</span>
+            </div>
+            <div class="cam-hud-timer" id="hud-timer">02:00</div>
+          </div>
+
+          <div class="cam-hud-faixa-superior">
+            <div class="cam-hud-mini-rank esq">
+              <div class="cam-hud-mini-titulo">👑 TOP 1</div>
+              <div id="hud-lista-1o"><div class="cam-hud-vazio">Top 1</div></div>
+            </div>
+
+            <div class="cam-hud-mini-rank dir">
+              <div class="cam-hud-mini-titulo">💖 Tap</div>
+              <div id="hud-lista-tap"><div class="cam-hud-vazio">Sem taps</div></div>
+            </div>
+          </div>
+
+          <div class="cam-hud-moedas-wrap" id="hud-moedas-wrap"></div>
+
+          <div class="cam-hud-desenho-bloco">
+            <div class="cam-hud-desenho-pip">
+              <div class="cam-hud-canvas-box">
+                <canvas id="hud-quadro" width="320" height="240"></canvas>
+              </div>
+              <div class="cam-hud-letras" id="hud-letras"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="palavra-container" id="palavra-slots"></div>
+
+    <div class="moedas-destaque-box" id="moedas-card-principal">
+      <div class="moedas-esquerda">
+        <div class="moedas-avatar-wrap">
+=== ULTIMOS ESTILOS E SCRIPTS ===
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;background:#0f172a;padding:4px 6px;border-radius:8px;">
+        <span>Y <b id="vx-yv">0</b></span>
+        <div style="display:flex;gap:3px;">
+          <button type="button" data-k="y" data-d="-4" style="${btnStyle}">▲</button>
+          <button type="button" data-k="y" data-d="4" style="${btnStyle}">▼</button>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;background:#0f172a;padding:4px 6px;border-radius:8px;">
+        <span>Tam <b id="vx-sv">1.00</b></span>
+        <div style="display:flex;gap:3px;">
+          <button type="button" data-k="scale" data-d="-0.04" style="${btnStyle}">-</button>
+          <button type="button" data-k="scale" data-d="0.04" style="${btnStyle}">+</button>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;background:#0f172a;padding:4px 6px;border-radius:8px;">
+        <span>Opac <b id="vx-ov">1.00</b></span>
+        <div style="display:flex;gap:3px;">
+          <button type="button" data-k="op" data-d="-0.05" style="${btnStyle}">-</button>
+          <button type="button" data-k="op" data-d="0.05" style="${btnStyle}">+</button>
+        </div>
+      </div>
+      <div style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:4px;background:#0f172a;padding:4px 6px;border-radius:8px;">
+        <span>Raio canto <b id="vx-rv">8</b>px</span>
+        <div style="display:flex;gap:3px;">
+          <button type="button" data-k="rad" data-d="-2" style="${btnStyle}">-</button>
+          <button type="button" data-k="rad" data-d="2" style="${btnStyle}">+</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(bar);
+/* VEXA_JOYSTICK_TOGGLE_START */
+  let studioAberto = false;
+
+  const fab = document.createElement('button');
+  fab.id = 'vexa-studio-fab';
+  fab.type = 'button';
+  fab.setAttribute('aria-label', 'Abrir ou fechar HUD de movimento');
+  fab.textContent = '🎮';
+  fab.style.cssText = [
+    'position:fixed',
+    'left:12px',
+    'bottom:12px',
+    'width:48px',
+    'height:48px',
+    'border-radius:999px',
+    'border:1px solid rgba(255,255,255,0.28)',
+    'font-size:22px',
+    'line-height:1',
+    'display:flex',
+    'align-items:center',
+    'justify-content:center',
+    'cursor:pointer',
+    'z-index:2147483647',
+    'backdrop-filter:blur(8px)',
+    '-webkit-backdrop-filter:blur(8px)',
+    'transition:background 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease'
+  ].join(';');
+
+  function sincronizarEstadoStudio() {
+    bar.style.display = studioAberto ? 'block' : 'none';
+    if (studioAberto) {
+      bar.style.left = '12px';
+      bar.style.right = '12px';
+      bar.style.bottom = '68px';
+      fab.style.background = 'linear-gradient(135deg, rgba(2, 132, 199, 0.96), rgba(37, 99, 235, 0.96))';
+      fab.style.borderColor = 'rgba(125, 211, 252, 0.92)';
+      fab.style.boxShadow = '0 0 18px rgba(56, 189, 248, 0.65), 0 8px 20px rgba(0, 0, 0, 0.45)';
+      fab.style.color = '#ffffff';
+    } else {
+      fab.style.background = 'rgba(71, 85, 105, 0.55)';
+      fab.style.borderColor = 'rgba(203, 213, 225, 0.35)';
+      fab.style.boxShadow = '0 4px 14px rgba(0, 0, 0, 0.35)';
+      fab.style.color = '#e2e8f0';
+    }
+  }
+
+  fab.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    studioAberto = !studioAberto;
+    sincronizarEstadoStudio();
+  });
+
+  document.body.appendChild(fab);
+  sincronizarEstadoStudio();
+/* VEXA_JOYSTICK_TOGGLE_END */
+
+  const sel = bar.querySelector('#vx-alvo');
+  const ctrls = bar.querySelector('#vx-controles');
+  const xv = bar.querySelector('#vx-xv');
+  const yv = bar.querySelector('#vx-yv');
+  const sv = bar.querySelector('#vx-sv');
+  const ov = bar.querySelector('#vx-ov');
+  const rv = bar.querySelector('#vx-rv');
+
+  function syncUI() {
+    const e = estado[sel.value];
+    xv.textContent = e.x;
+    yv.textContent = e.y;
+    sv.textContent = Number(e.scale).toFixed(2);
+    ov.textContent = Number(e.op).toFixed(2);
+    rv.textContent = e.rad;
+  }
+
+  function clamp(val, min, max) {
+    return Math.max(min, Math.min(max, val));
+  }
+
+  bar.querySelectorAll('button[data-k]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const e = estado[sel.value];
+      const k = btn.getAttribute('data-k');
+      const d = Number(btn.getAttribute('data-d'));
+      if (k === 'x') e.x = Math.round(clamp(e.x + d, -240, 240));
+      if (k === 'y') e.y = Math.round(clamp(e.y + d, -240, 380));
+      if (k === 'scale') e.scale = Number(clamp(e.scale + d, 0.5, 1.6).toFixed(2));
+      if (k === 'op') e.op = Number(clamp(e.op + d, 0.15, 1).toFixed(2));
+      if (k === 'rad') e.rad = Math.round(clamp(e.rad + d, 0, 40));
+      syncUI();
+      aplicar();
+    });
+  });
+
+  sel.addEventListener('change', syncUI);
+
+  bar.querySelector('#vx-reset').addEventListener('click', () => {
+    estado[sel.value] = { x: 0, y: 0, scale: 1, op: 1, rad: 8 };
+    syncUI();
+    aplicar();
+  });
+
+  bar.querySelector('#vx-min').addEventListener('click', (ev) => {
+    const oculto = ctrls.style.display === 'none';
+    ctrls.style.display = oculto ? 'grid' : 'none';
+    ev.target.textContent = oculto ? 'Minimizar' : 'Abrir';
+  });
+
+  bar.querySelector('#vx-baixar').addEventListener('click', () => {
+    const blob = new Blob([gerarCSS() + '\n'], { type: 'text/css;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'vexa-posicoes-hud.css';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  });
+
+  syncUI();
+  aplicar();
+})();
+</script>
+<!-- /vexa-hud-studio -->
+
+</body>
+</html>

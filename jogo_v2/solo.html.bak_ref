@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Jogo v2 Solo — Live Fonseca</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #070b14;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 10px;
+    }
+    .app {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .topo {
+      background: linear-gradient(180deg, #162544, #0d1629);
+      border: 1px solid #38bdf8;
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .tema-lbl { font-size: 11px; color: #7dd3fc; text-transform: uppercase; }
+    .tema-val { font-size: 16px; font-weight: 800; }
+    .timer { font-size: 20px; font-weight: 900; color: #38bdf8; }
+    .arena {
+      position: relative;
+      background: #fff;
+      border: 2px solid #38bdf8;
+      border-radius: 16px;
+      overflow: hidden;
+      aspect-ratio: 3 / 4;
+    }
+    video, canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    video { object-fit: cover; display: none; }
+    canvas { touch-action: none; }
+    .hud-dir {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 145px;
+      pointer-events: none;
+    }
+    .card {
+      background: rgba(10, 16, 30, 0.88);
+      border: 1px solid rgba(125, 211, 252, 0.45);
+      border-radius: 10px;
+      padding: 7px 9px;
+      font-size: 12px;
+    }
+    .card b { color: #facc15; display: block; font-size: 11px; }
+    .chat-box {
+      background: #0d1629;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 8px 10px;
+      min-height: 76px;
+      font-size: 13px;
+    }
+    .rodape {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .status { font-size: 12px; color: #94a3b8; }
+    .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+    button {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #38bdf8;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topo">
+      <div>
+        <div class="tema-lbl">Tema da rodada</div>
+        <div class="tema-val" id="tema">ANIMAIS</div>
+      </div>
+      <div class="timer" id="timer">00:45</div>
+    </div>
+
+    <div class="arena">
+      <video id="cam" autoplay playsinline muted></video>
+      <canvas id="quadro" width="600" height="800"></canvas>
+      <div class="hud-dir">
+        <div class="card"><b>TOP 1</b><div id="top1">Aguardando...</div></div>
+        <div class="card"><b>TAP</b><div id="taps">Aguardando...</div></div>
+        <div class="card"><b>MOEDAS</b><div id="moedas">@aguardando • 0</div></div>
+      </div>
+    </div>
+
+    <div class="chat-box" id="chat">Aguardando chat...</div>
+
+    <div class="rodape">
+      <span class="status" id="status">Conectando...</span>
+      <div class="btns">
+        <button type="button" id="btn-cam">Câmera</button>
+        <button type="button" id="btn-limpar">Limpar</button>
+        <button type="button" id="btn-palavra">Palavra</button>
+        <button type="button" id="btn-teste">Teste Chat</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PALAVRAS = [
+      { nome: 'Abacaxi', tema: 'FRUTA' },
+      { nome: 'Melancia', tema: 'FRUTA' },
+      { nome: 'Banana', tema: 'FRUTA' },
+      { nome: 'Maçã', tema: 'FRUTA' },
+      { nome: 'Escudo', tema: 'OBJETO' },
+      { nome: 'Coroa', tema: 'REALEZA' }
+    ];
+
+    let idx = 0;
+    let resolvido = false;
+    let seg = 45;
+    const vitorias = {};
+    const taps = {};
+    const moedas = {};
+    const chatLinhas = [];
+
+    const temaEl = document.getElementById('tema');
+    const timerEl = document.getElementById('timer');
+    const chatEl = document.getElementById('chat');
+    const statusEl = document.getElementById('status');
+    const top1El = document.getElementById('top1');
+    const tapsEl = document.getElementById('taps');
+    const moedasEl = document.getElementById('moedas');
+    const quadro = document.getElementById('quadro');
+    const ctx = quadro.getContext('2d');
+    const cam = document.getElementById('cam');
+    let stream = null;
+
+    function norm(s) {
+      return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    }
+
+    function setRodada(sortear) {
+      resolvido = false;
+      seg = 45;
+      idx = sortear ? Math.floor(Math.random() * PALAVRAS.length) : (idx + 1) % PALAVRAS.length;
+      temaEl.textContent = PALAVRAS[idx].tema;
+    }
+
+    function renderRanking(el, map, sufixo) {
+      const itens = Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      el.innerHTML = itens.length
+        ? itens.map(([u, n], i) => `${i + 1}º ${u}: ${n}${sufixo}`).join('<br>')
+        : 'Aguardando...';
+    }
+
+    function addChat(u, msg) {
+      chatLinhas.push(`<b>@${u}</b>: ${msg}`);
+      while (chatLinhas.length > 4) chatLinhas.shift();
+      chatEl.innerHTML = chatLinhas.join('<br>');
+    }
+
+    function onEvento(ev) {
+      if (!ev || typeof ev !== 'object') return;
+      const u = String(ev.uniqueId || ev.usuario || 'user').replace(/^@/, '');
+      if (ev.type === 'bridge') {
+        statusEl.textContent = ev.message || ev.state || 'Conectado';
+        statusEl.style.color = ev.state === 'connected' ? '#4ade80' : '#7dd3fc';
+      } else if (ev.type === 'chat') {
+        const msg = ev.comment || ev.message || ev.text || '';
+        addChat(u, msg);
+        const alvo = norm(PALAVRAS[idx].nome);
+        if (!resolvido && alvo && norm(msg).includes(alvo)) {
+          resolvido = true;
+          vitorias['@' + u] = (vitorias['@' + u] || 0) + 1;
+          renderRanking(top1El, vitorias, 'x');
+          addChat('SISTEMA', `ACERTOU! @${u} -> ${PALAVRAS[idx].nome}`);
+          setTimeout(() => setRodada(true), 2000);
+        }
+      } else if (ev.type === 'like') {
+        taps['@' + u] = (taps['@' + u] || 0) + (Number(ev.likeCount || 1) || 1);
+        renderRanking(tapsEl, taps, '');
+      } else if (ev.type === 'gift') {
+        const qtd = (Number(ev.diamondCount || 1) || 1) * (Number(ev.repeatCount || 1) || 1);
+        moedas['@' + u] = (moedas['@' + u] || 0) + qtd;
+        const top = Object.entries(moedas).sort((a, b) => b[1] - a[1])[0];
+        if (top) moedasEl.textContent = `${top[0]} • ${top[1]}`;
+      }
+    }
+
+    // Desenho à mão livre
+    let desenhando = false;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 8;
+
+    function pt(e) {
+      const r = quadro.getBoundingClientRect();
+      return {
+        x: ((e.clientX - r.left) / r.width) * quadro.width,
+        y: ((e.clientY - r.top) / r.height) * quadro.height
+      };
+    }
+    quadro.addEventListener('pointerdown', (e) => {
+      desenhando = true;
+      const p = pt(e);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+    });
+    quadro.addEventListener('pointermove', (e) => {
+      if (!desenhando) return;
+      const p = pt(e);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) =>
+      quadro.addEventListener(ev, () => { desenhando = false; })
+    );
+
+    document.getElementById('btn-limpar').addEventListener('click', () =>
+      ctx.clearRect(0, 0, quadro.width, quadro.height)
+    );
+    document.getElementById('btn-palavra').addEventListener('click', () => setRodada(true));
+    document.getElementById('btn-teste').addEventListener('click', () => {
+      onEvento({ type: 'chat', uniqueId: 'teste_live', comment: PALAVRAS[idx].nome });
+      onEvento({ type: 'like', uniqueId: 'tap_user', likeCount: 25 });
+      onEvento({ type: 'gift', uniqueId: 'rei_live', diamondCount: 10, repeatCount: 1 });
+    });
+
+    document.getElementById('btn-cam').addEventListener('click', async () => {
+      if (stream) {
+        stream.getTracks().forEach((t) => t.stop());
+        stream = null;
+        cam.srcObject = null;
+        cam.style.display = 'none';
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+        cam.srcObject = stream;
+        cam.style.display = 'block';
+        await cam.play().catch(() => {});
+      } catch (err) {
+        statusEl.textContent = 'Cam: ' + (err.message || 'bloqueada');
+      }
+    });
+
+    setInterval(() => {
+      seg = seg > 0 ? seg - 1 : 45;
+      timerEl.textContent = `00:${String(seg).padStart(2, '0')}`;
+    }, 1000);
+
+    function ligarSSE() {
+      const es = new EventSource(`${window.location.origin}/api/stream`);
+      es.onmessage = (m) => {
+        try { onEvento(JSON.parse(m.data)); } catch (_) {}
+      };
+      es.onerror = () => {
+        statusEl.textContent = 'Reconectando SSE...';
+        statusEl.style.color = '#fbbf24';
+      };
+    }
+    ligarSSE();
+  </script>
+</body>
+</html>

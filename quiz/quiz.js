@@ -10,13 +10,16 @@ const state = {
   tempoRestante: 30,
   timerId: null,
   votos: { A: 0, B: 0, C: 0, D: 0 },
-  votantes: new Set(),
+  votantes: new Map(),
   eliminadas: [],
   usou5050: false,
   usouPular: false,
   ultimoComandoMs: 0,
   encerrado: false,
-  somAtivo: true
+  somAtivo: true,
+  overlayTimer: null,
+  eventoOverlay: null,
+  ultimoResultadoMsg: ''
 };
 
 const el = {
@@ -55,13 +58,82 @@ function pararTimer() {
   }
 }
 
+function limparOverlayTimer() {
+  if (state.overlayTimer) {
+    clearTimeout(state.overlayTimer);
+    state.overlayTimer = null;
+  }
+}
+
+function garantirCamadasExtras() {
+  const palco = document.querySelector('.palco');
+  if (palco && !document.getElementById('premio-pill')) {
+    const pill = document.createElement('div');
+    pill.id = 'premio-pill';
+    pill.className = 'premio-pill';
+    palco.prepend(pill);
+  }
+  if (palco && !document.getElementById('categoria-tela')) {
+    const catTela = document.createElement('div');
+    catTela.id = 'categoria-tela';
+    catTela.className = 'categoria-tela';
+    catTela.innerHTML = `
+      <div class="cat-icone">🧠</div>
+      <div class="cat-label">PRÓXIMA CATEGORIA</div>
+      <div class="cat-nome" id="cat-nome-overlay">Geral</div>
+      <div class="cat-nivel">VEXA • AO VIVO</div>
+    `;
+    palco.appendChild(catTela);
+  }
+  if (palco && !document.getElementById('votantes-grid')) {
+    const grid = document.createElement('div');
+    grid.id = 'votantes-grid';
+    grid.className = 'votantes-grid';
+    palco.appendChild(grid);
+  }
+  if (!document.getElementById('evento-overlay')) {
+    const ev = document.createElement('div');
+    ev.id = 'evento-overlay';
+    ev.className = 'evento-overlay';
+    ev.innerHTML = `<div class="evento-card"><div class="evento-badge" id="evento-badge"></div><div class="evento-user" id="evento-user"></div><div class="evento-sub" id="evento-sub"></div></div>`;
+    document.body.appendChild(ev);
+  }
+}
+
+function mostrarEventoOverlay(badge, usuario, sub, duracao = 2200) {
+  garantirCamadasExtras();
+  montarMenuHamburguer();
+  const box = document.getElementById('evento-overlay');
+  if (!box) return;
+  document.getElementById('evento-badge').textContent = badge;
+  document.getElementById('evento-user').textContent = usuario;
+  document.getElementById('evento-sub').textContent = sub;
+  box.classList.add('visivel');
+  clearTimeout(state.eventoOverlay);
+  state.eventoOverlay = setTimeout(() => box.classList.remove('visivel'), duracao);
+}
+
+function esconderOverlayEscada() {
+  limparOverlayTimer();
+  if (el.escada) el.escada.classList.remove('overlay-visivel');
+}
+
+function mostrarOverlayEscada(subiu, motivo) {
+  if (!el.escada) return;
+  limparOverlayTimer();
+  renderEscada();
+  el.escada.dataset.statusEscada = motivo;
+  el.escada.classList.add('overlay-visivel');
+  if (subiu) tocarSfx(1040, 0.22, 'triangle');
+  state.overlayTimer = setTimeout(() => {
+    el.escada.classList.remove('overlay-visivel');
+  }, 3400);
+}
+
 function desligarMidiaLocal() {
   const video = document.getElementById('cam-video');
   const box = document.getElementById('cam-box');
-  const btnCam = document.getElementById('btn-cam');
-  if (video) {
-    try { video.pause(); } catch (_) {}
-    if (video.srcObject) {
+  
       const tracks = video.srcObject.getTracks ? video.srcObject.getTracks() : [];
       tracks.forEach((t) => {
         try { t.stop(); } catch (_) {}
@@ -78,6 +150,7 @@ function desligarModoQuizTotal() {
   if (state.encerrado) return;
   state.encerrado = true;
   pararTimer();
+  esconderOverlayEscada();
   desligarMidiaLocal();
   state.votantes.clear();
   if (audioCtx && typeof audioCtx.close === 'function') {
@@ -129,13 +202,16 @@ function atualizarTimerUI() {
 
 function renderEscada() {
   if (!el.escada) return;
-  el.escada.innerHTML = '';
-  PREMIOS.forEach((valor, i) => {
-    const div = document.createElement('div');
-    div.className = 'degrau' + (i === state.degrauAtual ? ' atual' : '');
-    div.textContent = valor;
-    el.escada.appendChild(div);
-  });
+  const titulo = state.ultimoResultadoMsg || `ESCALA DE PRÊMIOS • ${PREMIOS[state.degrauAtual] || '100'}`;
+  const degrausHtml = PREMIOS.map((valor, i) => {
+    const cls = ['degrau'];
+    if (i === state.degrauAtual) cls.push('atual');
+    else if (i < state.degrauAtual) cls.push('conquistado');
+    if (i === PREMIOS.length - 1) cls.push('topo');
+    return `<div class="${cls.join(' ')}"><span>${valor}</span></div>`;
+  }).reverse().join('');
+
+  el.escada.innerHTML = `<div class="escada-header">${titulo}</div><div class="escada-lista">${degrausHtml}</div><div class="escada-rodape">VEXA • Maioria do chat define a subida</div>`;
 }
 
 function perguntaAtual() {
@@ -145,6 +221,30 @@ function perguntaAtual() {
 
 function totalVotos() {
   return Object.values(state.votos).reduce((acc, n) => acc + n, 0);
+}
+
+function maioriaAcertou(p) {
+  if (!p) return { venceu: false, motivo: 'Sem pergunta' };
+  const total = totalVotos();
+  if (total === 0) return { venceu: false, motivo: 'Sem votos — não subiu' };
+  const correta = p.correta;
+  const votosCorreta = state.votos[correta] || 0;
+  const maiorVoto = Math.max(...Object.values(state.votos));
+  const empatouNoTopo = Object.entries(state.votos).filter(([, v]) => v === maiorVoto).length > 1;
+  if (votosCorreta === maiorVoto && !empatouNoTopo) {
+    return { venceu: true, motivo: `MAIORIA ACERTOU (${correta}) • SUBIU!` };
+  }
+  return { venceu: false, motivo: `MAIORIA NÃO ACERTOU ${correta} • MANTEVE` };
+}
+
+function renderVotantes() {
+  const grid = document.getElementById('votantes-grid');
+  if (!grid) return;
+  const entradas = Array.from(state.votantes.entries()).slice(-12);
+  grid.innerHTML = entradas.map(([user, letra]) => {
+    const inicial = String(user).replace(/^@/, '').slice(0, 1).toUpperCase() || 'V';
+    return `<div class="votante-chip"><span class="avatar-mini">${inicial}</span><span>@${user}</span><b>${letra}</b></div>`;
+  }).join('');
 }
 
 function renderOpcoes(p) {
@@ -158,42 +258,62 @@ function renderOpcoes(p) {
     const qtd = state.votos[letra] || 0;
     const pct = total > 0 ? Math.round((qtd / total) * 100) : 0;
 
-    let extraStyle = '';
-    if (oculta) extraStyle = 'opacity:0.28;text-decoration:line-through;';
-    if (state.estado === 'resultado' && letra === p.correta) {
-      extraStyle = 'border-color:#22c55e;background:rgba(34,197,94,0.18);';
-    }
+    const classes = ['opcao'];
+    if (oculta) classes.push('eliminada');
+    if (state.estado === 'resultado' && letra === p.correta) classes.push('correta');
 
     const dirInfo = (state.estado === 'bloqueado' || state.estado === 'resultado')
-      ? `${pct}% (${qtd})`
-      : (state.estado === 'votacao' ? `${qtd}v` : '');
+      ? `${pct}%`
+      : (state.estado === 'votacao' ? `${qtd}` : '');
 
-    return `<div class="opcao" style="${extraStyle}"><span><b>${letra}</b> • ${texto}</span><span>${dirInfo}</span></div>`;
+    return `<div class="${classes.join(' ')}" style="--pct:${pct}%"><span class="letra-badge">${letra}</span><span class="texto-op">${texto}</span><span class="pct-op">${dirInfo}</span></div>`;
   }).join('');
 }
 
 function render() {
+if (!document.getElementById("vexa-hide-top-chips")) {
+  const s = document.createElement("style");
+  s.id = "vexa-hide-top-chips";
+  s.textContent = ".palco > div:first-child button, .palco > div:first-child .chip, .palco > div:first-child .badge-ajuda { display: none !important; } .palco > div:first-child #timer-txt { display: inline-flex !important; }";
+  document.head.appendChild(s);
+}
+
+  garantirCamadasExtras();
   const p = perguntaAtual();
   renderEscada();
   atualizarTimerUI();
+  renderVotantes();
 
+  const pill = document.getElementById('premio-pill');
+  if (pill) pill.textContent = `🏅 ${PREMIOS[state.degrauAtual] || '100'}`;
+
+  const catTela = document.getElementById('categoria-tela');
   if (!p) {
     if (el.statusTopo) el.statusTopo.textContent = 'Sem perguntas';
     return;
   }
 
-  if (el.catTxt) el.catTxt.textContent = `${p.categoria.toUpperCase()} • ${state.estado.toUpperCase()}`;
-
-  if (state.estado === 'categoria') {
-    if (el.statusTopo) el.statusTopo.textContent = 'Categoria';
-    if (el.pergTxt) el.pergTxt.textContent = `Próxima categoria: ${p.categoria}`;
-  } else if (state.estado === 'escada') {
-    if (el.statusTopo) el.statusTopo.textContent = 'Escada';
-    if (el.pergTxt) el.pergTxt.textContent = `Degrau atual: ${PREMIOS[state.degrauAtual] || '100'}`;
-  } else {
-    if (el.statusTopo) el.statusTopo.textContent = state.estado === 'votacao' ? 'Votação aberta' : 'Rodada';
-    if (el.pergTxt) el.pergTxt.textContent = p.pergunta;
+  if (catTela) {
+    const nomeEl = document.getElementById('cat-nome-overlay');
+    if (nomeEl) nomeEl.textContent = p.categoria;
+    if (!document.getElementById('btn-iniciar-rodada')) {
+      const btn = document.createElement('button');
+      btn.id = 'btn-iniciar-rodada';
+      btn.type = 'button';
+      btn.className = 'btn btn-iniciar-rodada';
+      btn.textContent = 'Iniciar Rodada';
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        irParaEstado('votacao');
+      });
+      catTela.appendChild(btn);
+    }
+    catTela.classList.toggle('ativa', state.estado === 'categoria');
   }
+
+  if (el.catTxt) el.catTxt.textContent = `${p.categoria.toUpperCase()} • ${state.estado.toUpperCase()}`;
+  if (el.statusTopo) el.statusTopo.textContent = state.estado === 'votacao' ? 'Votação' : 'Rodada';
+  if (el.pergTxt) el.pergTxt.textContent = p.pergunta;
 
   renderOpcoes(p);
 }
@@ -203,6 +323,7 @@ function irParaEstado(novoEstado) {
   state.estado = novoEstado;
 
   if (novoEstado === 'votacao') {
+    esconderOverlayEscada();
     tocarSfx(620, 0.12, 'sine');
     iniciarTimer(30);
   } else if (novoEstado === 'bloqueado') {
@@ -210,11 +331,21 @@ function irParaEstado(novoEstado) {
     tocarSfx(320, 0.12, 'triangle');
   } else if (novoEstado === 'resultado') {
     pararTimer();
-    tocarSfx(880, 0.16, 'sine');
     const p = perguntaAtual();
-    if (p && state.degrauAtual < PREMIOS.length - 1) {
+    const avaliacao = maioriaAcertou(p);
+    if (avaliacao.venceu && state.degrauAtual < PREMIOS.length - 1) {
       state.degrauAtual += 1;
     }
+    state.ultimoResultadoMsg = avaliacao.motivo;
+    tocarSfx(avaliacao.venceu ? 880 : 280, 0.16, 'sine');
+    render();
+    setTimeout(() => mostrarOverlayEscada(avaliacao.venceu, avaliacao.motivo), 950);
+    return;
+  } else if (novoEstado === 'escada') {
+    state.ultimoResultadoMsg = `DEGRAU ATUAL • ${PREMIOS[state.degrauAtual] || '100'}`;
+    mostrarOverlayEscada(false, state.ultimoResultadoMsg);
+  } else {
+    esconderOverlayEscada();
   }
 
   render();
@@ -227,28 +358,32 @@ function dentroDoCooldown() {
   return false;
 }
 
-function aplicar5050() {
+function aplicar5050(usuario = '@VEXA') {
   const p = perguntaAtual();
   if (!p || state.usou5050 || dentroDoCooldown()) return;
   const erradas = ['A', 'B', 'C', 'D'].filter((l) => l !== p.correta);
   state.eliminadas = erradas.slice(0, 2);
   state.usou5050 = true;
   tocarSfx(460, 0.1, 'triangle');
+  mostrarEventoOverlay('50 / 50', usuario, 'Duas respostas erradas eliminadas!');
   render();
 }
 
-function pularPergunta() {
+function pularPergunta(usuario = '@VEXA') {
   if (state.usouPular || !state.perguntas.length || dentroDoCooldown()) return;
   state.usouPular = true;
   tocarSfx(540, 0.1, 'sine');
+  mostrarEventoOverlay('AJUDA • PULAR', usuario, 'Pergunta pulada!');
   proximaPergunta(false);
 }
 
 function proximaPergunta(avancarIndice = true) {
   pararTimer();
+  esconderOverlayEscada();
   state.votos = { A: 0, B: 0, C: 0, D: 0 };
   state.votantes.clear();
   state.eliminadas = [];
+  state.ultimoResultadoMsg = '';
   if (avancarIndice && state.perguntas.length) {
     state.idxPergunta = (state.idxPergunta + 1) % state.perguntas.length;
   }
@@ -263,63 +398,165 @@ function registrarVoto(usuarioId, letra) {
   if (!['A', 'B', 'C', 'D'].includes(k)) return false;
   if (state.eliminadas.includes(k)) return false;
   if (uid && state.votantes.has(uid)) return false;
-  if (uid) state.votantes.add(uid);
+  if (uid) state.votantes.set(uid, k);
   state.votos[k] += 1;
   render();
   return true;
 }
 
 function simularVoto(letra) {
-  const fakeUser = `teste_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const fakeUser = `viewer_${Math.floor(10 + Math.random() * 89)}`;
   registrarVoto(fakeUser, letra);
 }
 
 function montarControlesTeste() {
-  const palco = document.querySelector('.palco');
-  if (!palco || document.getElementById('quiz-controles-passo4')) return;
+  const antigo = document.getElementById("quiz-controles-passo4");
+  if (antigo && antigo.parentElement && antigo.parentElement.classList.contains("palco")) {
+    antigo.remove();
+  }
+}
 
-  const box = document.createElement('div');
-  box.id = 'quiz-controles-passo4';
-  box.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;';
-  box.innerHTML = `
-    <button class="btn" type="button" data-acao="votacao">Abrir Voto</button>
-    <button class="btn" type="button" data-acao="bloqueado">Travar</button>
-    <button class="btn" type="button" data-acao="resultado">Revelar</button>
-    <button class="btn" type="button" data-acao="escada">Escada</button>
-    <button class="btn" type="button" data-acao="proxima">Próxima</button>
-    <button class="btn" type="button" data-acao="5050">50/50</button>
-    <button class="btn" type="button" data-acao="pular">Pular</button>
-    <button class="btn" type="button" data-acao="votoA">+Voto A</button>
-    <button class="btn" type="button" data-acao="som">SFX: ON</button>
-  `;
-
-  box.addEventListener('click', (ev) => {
-    const btn = ev.target.closest('button[data-acao]');
-    if (!btn) return;
-    const acao = btn.dataset.acao;
-    if (acao === 'votacao') irParaEstado('votacao');
-    if (acao === 'bloqueado') irParaEstado('bloqueado');
-    if (acao === 'resultado') irParaEstado('resultado');
-    if (acao === 'escada') irParaEstado('escada');
-    if (acao === 'proxima') proximaPergunta(true);
-    if (acao === '5050') aplicar5050();
-    if (acao === 'pular') pularPergunta();
-    if (acao === 'votoA') simularVoto('A');
-    if (acao === 'som') {
-      state.somAtivo = !state.somAtivo;
-      btn.textContent = state.somAtivo ? 'SFX: ON' : 'SFX: OFF';
-    }
+function mostrarChipDebug() {
+  if (document.getElementById('quiz-chip-debug')) return;
+  const chip = document.createElement('button');
+  chip.id = 'quiz-chip-debug';
+  chip.className = 'btn chip-debug';
+  chip.type = 'button';
+  chip.textContent = 'Debug';
+  chip.addEventListener('click', () => {
+    const box = document.getElementById('quiz-controles-passo4');
+    if (box) box.classList.remove('escondido');
+    chip.remove();
   });
-
-  palco.appendChild(box);
+  document.body.appendChild(chip);
 }
 
 window.addEventListener('pagehide', desligarModoQuizTotal);
 window.addEventListener('beforeunload', desligarModoQuizTotal);
 
+
+function montarMenuHamburguer() {
+  if (document.getElementById("vexa-menu-wrap")) return;
+  const wrap = document.createElement("div");
+  wrap.id = "vexa-menu-wrap";
+  wrap.className = "vexa-menu-wrap";
+  wrap.innerHTML = `
+    <button id="vexa-menu-btn" class="vexa-menu-btn" type="button" aria-label="Menu">☰</button>
+    <div id="vexa-menu-drawer" class="vexa-menu-drawer">
+      
+      <a class="vexa-menu-item" href="/jogo" data-sair-modo="desenho">Desenho ↗</a>
+      <a class="vexa-menu-item" href="/" data-sair-modo="nenhum">Painel ↗</a>
+    </div>
+  `;
+  document.body.appendChild(wrap);
+  const drawerDebug = document.getElementById("vexa-menu-drawer");
+  if (drawerDebug && !document.getElementById("vexa-debug-no-drawer")) {
+    const dbg = document.createElement("div");
+    dbg.id = "vexa-debug-no-drawer";
+    dbg.className = "vexa-menu-debug";
+    dbg.innerHTML = `
+      <button class="vexa-menu-item" type="button" data-acao="votacao">Abrir Voto</button>
+      <button class="vexa-menu-item" type="button" data-acao="bloqueado">Travar</button>
+      <button class="vexa-menu-item" type="button" data-acao="resultado">Revelar</button>
+      <button class="vexa-menu-item" type="button" data-acao="escada">Escada</button>
+      <button class="vexa-menu-item" type="button" data-acao="proxima">Próxima</button>
+      <button class="vexa-menu-item" type="button" data-acao="5050">50/50</button>
+      <button class="vexa-menu-item" type="button" data-acao="pular">Pular</button>
+      <button class="vexa-menu-item" type="button" data-acao="votoA">+Voto A</button>
+      <button class="vexa-menu-item" type="button" data-acao="votoB">+Voto B</button>
+      <button class="vexa-menu-item" type="button" data-acao="som">SFX: ON</button>
+    `;
+    dbg.addEventListener("click", (ev) => {
+      const b = ev.target.closest("button[data-acao]");
+      if (!b) return;
+      const a = b.dataset.acao;
+      if (a === "votacao") irParaEstado("votacao");
+      if (a === "bloqueado") irParaEstado("bloqueado");
+      if (a === "resultado") irParaEstado("resultado");
+      if (a === "escada") irParaEstado("escada");
+      if (a === "proxima") proximaPergunta(true);
+      if (a === "5050") aplicar5050();
+      if (a === "pular") pularPergunta();
+      if (a === "votoA") simularVoto("A");
+      if (a === "votoB") simularVoto("B");
+      if (a === "som") {
+        state.somAtivo = !state.somAtivo;
+        b.textContent = state.somAtivo ? "SFX: ON" : "SFX: OFF";
+      }
+    });
+    drawerDebug.appendChild(dbg);
+  }
+
+  const btn = document.getElementById("vexa-menu-btn");
+  const drawer = document.getElementById("vexa-menu-drawer");
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    drawer.classList.toggle("aberto");
+  });
+  document.addEventListener("click", (e) => {
+    if (!wrap.contains(e.target)) drawer.classList.remove("aberto");
+  });
+
+  
+    const video = document.getElementById("cam-video");
+    const box = document.getElementById("cam-box");
+    if (video && video.srcObject) {
+      desligarMidiaLocal();
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+      if (video) {
+        video.srcObject = stream;
+        await video.play().catch(() => {});
+      }
+      if (box) box.classList.add("ativa");
+      btnCam.textContent = "Desligar Câmera";
+    } catch (_) {}
+  });
+
+  wrap.querySelectorAll("a[data-sair-modo]").forEach((a) => {
+    a.addEventListener("click", () => {
+      desligarModoQuizTotal();
+    });
+  });
+}
+
+
+function montarCamadaVisualPresentesECam() { return;
+  const palco = document.querySelector(".palco");
+
+  if (palco && !document.getElementById("vexa-presentes-barra")) {
+    const barra = document.createElement("div");
+    barra.id = "vexa-presentes-barra";
+    barra.className = "vexa-presentes-barra";
+    barra.setAttribute("aria-label", "Presentes visuais");
+    barra.innerHTML = `
+      <div class="vexa-presente-pill"><span class="vexa-presente-emoji">🌴</span><span class="vexa-presente-acao">50/50</span><span class="vexa-presente-hint">Corta 2</span></div>
+      <div class="vexa-presente-pill"><span class="vexa-presente-emoji">❤️</span><span class="vexa-presente-acao">Travar</span><span class="vexa-presente-hint">Timer</span></div>
+      <div class="vexa-presente-pill"><span class="vexa-presente-emoji">🏆</span><span class="vexa-presente-acao">Revelar</span><span class="vexa-presente-hint">Escada</span></div>
+      <div class="vexa-presente-pill"><span class="vexa-presente-emoji">🧸</span><span class="vexa-presente-acao">Pular</span><span class="vexa-presente-hint">Troca</span></div>
+    `;
+    const debugBox = document.getElementById("quiz-controles-passo4");
+    if (debugBox) palco.insertBefore(barra, debugBox);
+    else palco.appendChild(barra);
+  }
+
+  if (!document.getElementById("vexa-feedback-canto")) {
+    const fb = document.createElement("div");
+    fb.id = "vexa-feedback-canto";
+    fb.className = "vexa-feedback-canto";
+    fb.textContent = "🌴❤️🏆🧸 Em breve";
+    document.body.appendChild(fb);
+  }
+}
+
 async function iniciarQuiz() {
   state.encerrado = false;
+  garantirCamadasExtras();
   montarControlesTeste();
+  montarCamadaVisualPresentesECam();
   await registrarModoNoServidor('quiz');
   try {
     const resp = await fetch('/quiz/perguntas.json');
@@ -348,6 +585,9 @@ window.VexaQuiz = {
   aplicar5050,
   pularPergunta,
   proximaPergunta,
+  mostrarEventoOverlay,
   desligarModoQuizTotal
 };
 iniciarQuiz();
+
+if (document.readyState !== "loading") { try { montarMenuHamburguer(); } catch (_) {} } else { document.addEventListener("DOMContentLoaded", () => { try { montarMenuHamburguer(); } catch (_) {} }); }

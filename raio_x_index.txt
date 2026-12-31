@@ -1,0 +1,312 @@
+LINHAS_E_BYTES:   5260 204939 index.html
+=== IDS ===
+id="area-camera"
+id="banner-divas-feras-fallback"
+id="banner-divas-feras-img"
+id="bridge-status"
+id="btn-abrir-quiz"
+id="btn-extras-live"
+id="btn-fullscreen"
+id="btn-play-pause"
+id="btn-proximo"
+id="btn-pular-podio"
+id="btn-sfx-toggle"
+id="btn-toggle-sim"
+id="cam-dock-dir"
+id="cam-dock-play"
+id="cam-dock-sfx"
+id="cam-hud-full"
+id="camera-placeholder"
+id="camera-status"
+id="cfg-input-palpite"
+id="cfg-input-usuario"
+id="cfg-status-taps"
+id="coroaGrad"
+id="final-pts-divas"
+id="final-pts-feras"
+id="fonseca-banner-jogo"
+id="fonseca-chat-backdrop-init"
+id="fonseca-chat-bordas-estilos"
+id="fonseca-chat-safe-layout"
+id="fonseca-controles-hud-css"
+id="fonseca-controles-hud-js"
+id="fonseca-dock-3x3-final"
+id="fonseca-hud-v4-css"
+id="fonseca-hud-v4-js"
+id="fonseca-hud-v4-override"
+id="fonseca-menu-hamburguer-css"
+id="fonseca-moedas-faixa-js"
+id="fonseca-podio-card-css"
+id="fonseca-tema-roxo-azul-css"
+id="hud-letras"
+id="hud-lista-1o"
+id="hud-lista-tap"
+id="hud-moedas-wrap"
+id="hud-quadro"
+id="hud-tema"
+id="hud-timer"
+id="input-palpite"
+id="input-usuario"
+id="lote40-act-conf"
+id="lote40-act-ok"
+id="lote40-bg"
+id="lote40-grid"
+id="lote40-tit"
+id="lote40-txt"
+id="moedas-arroba"
+id="moedas-avatar"
+id="moedas-card-principal"
+id="moedas-qtd"
+id="moedas-sub"
+id="music-titulo"
+id="notificacoes-container"
+id="overlay"
+id="overlay-principal"
+id="overlay-sub"
+id="palavra-slots"
+id="placar-banner-topo"
+id="placar-modal"
+id="podio-arena"
+id="podio-aviso"
+id="podio-palavra"
+id="podio-tela"
+id="pts-divas"
+id="pts-feras"
+id="quadro"
+id="ranking-campeoes"
+id="ranking-taps"
+id="resultado-final-overlay"
+id="resultado-selo"
+id="resultado-sub"
+id="resultado-titulo"
+id="simulador-box"
+id="tema-texto"
+id="timer-texto"
+id="vexa-banner-respiro-css"
+id="vexa-banner-sem-corte-css"
+id="vexa-cam-final-css"
+id="vexa-cam-final-js"
+id="vexa-cam-hud-neon-css"
+id="vexa-cfg-dock-css"
+id="vexa-cfg-dock-js"
+id="vexa-cfg-popover"
+id="vexa-checkmate-hud-css"
+id="vexa-dock-2col-css"
+id="vexa-fix-dock-ordem-css"
+id="vexa-full-btn-css"
+id="vexa-full-btn-js"
+id="vexa-full-unica-css"
+id="vexa-full-unica-js"
+id="vexa-galaxy-css"
+id="vexa-galaxy-js"
+id="vexa-galaxy-overlay"
+id="vexa-galaxy-som-btn"
+id="vexa-galaxy-video"
+id="vexa-hide-cam-msg-css"
+id="vexa-hide-live-bg-expandida-css"
+id="vexa-hide-robo-css"
+id="vexa-hud-studio"
+id="vexa-lapis-cam-css"
+id="vexa-lapis-cam-js"
+id="vexa-limpar-aguardando-css"
+id="vexa-moedas-igual-rank-css"
+id="vexa-rank-respiro-responsivo-css"
+id="vexa-sync-hud-js"
+id="vexa-tema-timer-acima-tudo-css"
+id="vexa-tema-transp-timer-relogio-css"
+id="vexa-topo-portal-fix"
+id="vexa-topo-timer-separado-css"
+id="vexa-visual-final-css"
+id="vexa-visual-final-js"
+id="video-camera"
+id="vx-alvo"
+id="vx-baixar"
+id="vx-controles"
+id="vx-min"
+id="vx-ov"
+id="vx-reset"
+id="vx-rv"
+id="vx-sv"
+id="vx-xv"
+id="vx-yv"
+=== CLASSES PRINCIPAIS ===
+class="btn-moeda"
+class="btn-tap"
+class="cam-dock-audio"
+class="cam-dock-btn"
+class="cam-dock-dir"
+class="cam-dock-mini"
+class="cam-hud-arroba"
+class="cam-hud-canvas-box"
+class="cam-hud-desenho-bloco"
+class="cam-hud-desenho-pip"
+class="cam-hud-faixa-superior"
+class="cam-hud-full"
+class="cam-hud-letras"
+class="cam-hud-linha"
+class="cam-hud-linha-esq"
+class="cam-hud-mini-rank
+class="cam-hud-mini-titulo"
+class="cam-hud-moedas-wrap"
+class="cam-hud-pts"
+class="cam-hud-tema-box"
+class="cam-hud-tema-lbl"
+class="cam-hud-tema-val"
+class="cam-hud-timer"
+class="cam-hud-topo"
+class="cam-hud-vazio"
+class="camera-placeholder"
+class="camera-slot"
+class="camera-tag"
+class="coroa-imperial-moedas"
+class="moedas-arroba"
+class="moedas-avatar"
+class="moedas-avatar-wrap"
+class="moedas-badge"
+class="moedas-destaque-box"
+class="moedas-esquerda"
+class="moedas-info"
+class="moedas-rotulo"
+class="moedas-sub"
+class="moedas-titulo"
+class="moedas-valor"
+class="overlay-mensagem"
+class="overlay-numero"
+class="overlay-sub"
+class="placar-banner-fallback"
+class="placar-banner-topo"
+class="rank-esq"
+class="rank-item
+class="rank-item"
+class="rank-nome"
+class="ranking-box"
+class="ranking-lista"
+class="ranking-titulo"
+class="resultado-final-overlay"
+class="tema-box"
+class="tema-label"
+class="tema-valor"
+class="timer-box"
+class="vexa-cfg-linha"
+class="vexa-cfg-titulo"
+=== FUNCOES E EVENTOS JS ===
+1375:    function mostrarBannerImg() {
+1381:    function mostrarBannerFallback() {
+1388:    function atualizarPlacarUI() {
+1395:    function pausarJogoPorPlacar() {
+1410:    function retomarJogoPorPlacar() {
+1464:    function abrirPlacarDivasFeras() {
+1469:    function fecharPlacarDivasFeras() {
+1473:    function fecharPlacarFora(event) {
+1477:    function adicionarPontoTime(time) {
+1491:    function zerarPlacarTimes() {
+1498:    function mostrarResultadoFinal() {
+1526:    function fecharResultadoFinal() {
+1531:    function alternarSimulador() {
+1537:    function formatarArroba(u) {
+1542:    function inicialAvatar(u) {
+1546:    function escaparAtributo(str) {
+1554:    function extrairAvatarUrl(raw) {
+1578:    function registrarAvatar(usuario, raw) {
+1591:    function renderAvatarHtml(usuario, fallbackLetra) {
+1612:    function garantirAudioCtx() {
+1620:    function alternarSfx() {
+1628:    function tocarTom(freq, dur, ganho, onda = 'sine', fFim = null, delay = 0, ignoraSfx = false) {
+1644:    function somContagem(final = false) {
+1650:    function somUltimoSegundo(urgente = false) { garantirAudioCtx(); tocarTom(urgente ? 920 : 740, 0.08, urgente ? 0.045 : 0.028, 'sine'); }
+1654:    function somLapisSuave() {
+1662:    function somCompartilhar() { garantirAudioCtx(); tocarTom(587.33, 0.11, 0.04, 'sine', null, 0); tocarTom(880, 0.18, 0.045, 'triangle', null, 0.09); }
+1663:    function somSeguir() { garantirAudioCtx(); tocarTom(523.25, 0.1, 0.038, 'sine', null, 0); tocarTom(659.25, 0.1, 0.038, 'sine', null, 0.08); tocarTom(783.99, 0.18, 0.042, 'sine', null, 0.16); }
+1664:    function somHeartMe() { garantirAudioCtx(); tocarTom(440, 0.14, 0.045, 'triangle', 660, 0); tocarTom(660, 0.22, 0.048, 'sine', 880, 0.11); }
+1665:    function somMoedaPresente() { garantirAudioCtx(); tocarTom(987.77, 0.09, 0.04, 'sine', null, 0); tocarTom(1318.51, 0.2, 0.042, 'sine', null, 0.07); }
+1666:    function somAcertoPalpite() { garantirAudioCtx(); tocarTom(523.25, 0.1, 0.045, 'triangle', null, 0); tocarTom(659.25, 0.1, 0.045, 'triangle', null, 0.08); tocarTom(1046.5, 0.24, 0.05, 'sine', null, 0.16); }
+1668:    function tickMusica() {
+1680:    function alternarMusica() {
+1688:    function proximaMusica() { alternarMusica(); }
+1689:    function musicaAnterior() { alternarMusica(); }
+1691:    function dispararPopUp(icone, texto, tipoClasse = '') {
+1706:    function notificarCompartilhamento(u) { dispararPopUp('🚀', `${formatarArroba(u)} compartilhou`, 'tipo-share'); somCompartilhar(); }
+1707:    function notificarSeguidor(u) { dispararPopUp('💖', `${formatarArroba(u)} seguiu`, 'tipo-follow'); somSeguir(); }
+1708:    function notificarHeartMe(u, q = 1) { dispararPopUp('🧡', `${formatarArroba(u)} Heart Me${Number(q) > 1 ? ' x' + q : ''}`, 'tipo-heartme'); somHeartMe(); }
+1736:    function entrarFullscreenSeguro() { const alvo = document.documentElement; if (!document.fullscreenElement && alvo.requestFullscreen) alvo.requestFullscreen().catch(() => {}); }
+1737:    function sairFullscreenSeguro() { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); }
+1739:    function construirFilaAleatoria() {
+1745:    function pegarProximoDesenho() {
+1752:    function formatarNumeroCurto(n) { return n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace('.', ',') + 'k' : String(n); }
+1754:    function renderListaHudMini(alvo, mapa, sufixo, vazioMsg, cor) {
+1769:    function sincronizarHudCompleta() {
+1798:    function setCameraExpandida(expandir) {
+1804:    async function alternarExpandirCamera() { if (!streamCamera) { await ligarCamera(lenteAtual); if (!streamCamera) return; } setCameraExpandida(!cameraExpandida); }
+1806:    function tratarToqueCamera(event) {
+1817:    async function ligarCamera(lente = 'user') {
+1881:    function desligarCamera() {
+1888:    function normalizarTexto(txt) { return String(txt || '').normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase(); }
+1890:    function montarBarrinhas(palavraExibicao, revelar = false) {
+1899:    function montarBarrinhasHud(palavraExibicao, revelar = false) {
+1907:    function renderListaRanking(alvo, mapa, icones, corValor, vazioMsg) {
+1918:    function atualizarRankingsUI() {
+1936:    function renderizarPodioNoQuadro() {
+1954:    function processarCurtidaTikTok(u, q = 1) { curtidasTap[formatarArroba(u)] = (curtidasTap[formatarArroba(u)] || 0) + Math.max(1, Number(q) || 1); atualizarRankingsUI(); }
+1955:    function processarMoedasTikTok(u, m = 1) { moedasEnviadas[formatarArroba(u)] = (moedasEnviadas[formatarArroba(u)] || 0) + Math.max(1, Number(m) || 1); somMoedaPresente(); atualizarRankingsUI(); }
+1956:    function processarComentarioChat(u, msg) {
+1969:    function ehPresenteHeartMe(payload) { const n = String(payload.giftName || payload.gift_name || payload.name || payload.presente || '').trim().toLowerCase(); return n === 'heart me' || n.includes('heart me'); }
+1971:    function processarEventoTikTok(raw) {
+1993:    function conectarBridgeAppJs(wsUrl) {
+2011:    window.addEventListener('message', (e) => { if (e?.data) processarEventoTikTok(typeof e.data === 'string' ? JSON.parse(e.data) : e.data); });
+2012:    window.addEventListener('tiktok:event', (e) => processarEventoTikTok(e.detail));
+2014:    function pontoBezier(s, t) { const u = 1 - t, tt = t * t, uu = u * u; return { x: uu * u * s.x0 + 3 * uu * t * s.cx1 + 3 * u * tt * s.cx2 + tt * t * s.x, y: uu * u * s.y0 + 3 * uu * t * s.cy1 + 3 * u * tt * s.cy2 + tt * t * s.y }; }
+2015:    function desenharPontaLapis(targetCtx, x, y, cor = '#fde047') { targetCtx.save(); targetCtx.beginPath(); targetCtx.arc(x, y, 4.2, 0, Math.PI * 2); targetCtx.fillStyle = cor; targetCtx.fill(); targetCtx.lineWidth = 1.5; targetCtx.strokeStyle = '#070b12'; targetCtx.stroke(); targetCtx.restore(); }
+2017:    function executarPassoNoContexto(targetCtx, passo, fracao, mostrarPonta = false) {
+2070:    function desenharEmContexto(targetCtx, targetCanvas, desenho, progresso, preencherFundo = false) {
+2080:    function desenharProgresso(desenho, progresso) {
+2087:    function loopDesenho() {
+2094:    function formatarTempo(seg) { return `${String(Math.floor(seg / 60)).padStart(2, '0')}:${String(seg % 60).padStart(2, '0')}`; }
+2095:    function atualizarTempoUI() {
+2102:    function limparLoopsJogo() { clearInterval(intervaloContagem); clearInterval(intervaloRodada); clearInterval(intervaloPodio); cancelAnimationFrame(animacaoFrame); }
+2104:    function abrirPodioFixo() {
+2121:    function solicitarProximoDesenho() { if (aguardandoProximoNoPodio) iniciarNovoDesenho(); else abrirPodioFixo(); }
+2124:    function iniciarNovoDesenho() {
+2145:    function comecarDesenho() {
+2150:    function enviarPalpiteTeste() { if (!el.inputPalpite.value.trim()) return; processarComentarioChat(el.inputUsuario.value, el.inputPalpite.value); el.inputPalpite.value = ''; }
+2151:    function enviarTapTeste(q = 25) { processarCurtidaTikTok(el.inputUsuario.value, q); }
+2152:    function enviarMoedaTeste(q = 100) { processarMoedasTikTok(el.inputUsuario.value, q); }
+2153:    function enviarShareTeste() { notificarCompartilhamento(el.inputUsuario.value); }
+2154:    function enviarFollowTeste() { notificarSeguidor(el.inputUsuario.value); }
+2155:    function enviarHeartMeTeste() { notificarHeartMe(el.inputUsuario.value, 1); }
+2156:    el.inputPalpite.addEventListener('keypress', (e) => { if (e.key === 'Enter') enviarPalpiteTeste(); });
+2166:      function setStatus(texto, cor) {
+2179:      function despachar(payload) {
+2219:      function conectar() {
+2257:        document.addEventListener('DOMContentLoaded', conectar);
+2263:    function atualizarBotaoFullscreen() {
+2270:    function alternarTelaCheiaJogo() {
+2282:    document.addEventListener("fullscreenchange", atualizarBotaoFullscreen);
+2283:    document.addEventListener("webkitfullscreenchange", atualizarBotaoFullscreen);
+2286:    function alternarExtrasLive() {
+2300:  function agruparColunaDireita() {
+2316:    document.addEventListener("DOMContentLoaded", agruparColunaDireita);
+2324:  function fixMoedasFaixa() {
+2334:    document.addEventListener("DOMContentLoaded", fixMoedasFaixa);
+2347:  function syncToggleLabel() {
+2353:  function bindDockPlay() {
+2357:    btn.addEventListener("click", function () {
+2367:        audio.addEventListener(ev, syncToggleLabel);
+2372:  function dispararProximo() {
+2380:  function posicionarProximoNoDock() {
+2395:      btn.addEventListener("pointerdown", function (e) { e.stopPropagation(); }, true);
+2396:      btn.addEventListener("click", function (e) {
+2406:  function init() {
+2411:    document.addEventListener("DOMContentLoaded", init);
+2479:  function ehPresenteGalaxia(payload) {
+2491:  function fecharOverlay() {
+2511:  function dispararVideoGalaxia(item) {
+2557:  function dispararComDedup(raw) {
+2578:  function envolverBridge() {
+2595:  document.addEventListener("DOMContentLoaded", () => {
+2599:      somBtn.addEventListener("click", () => {
+2611:      b.addEventListener("click", () => window.simularPresenteGalaxia());
+2690:  function garantirBotaoUnico() { const antigo = document.getElementById("btn-vexa-controles-full"); if (antigo) antigo.remove(); }
+2692:  function moverTesteGalaxiaParaControles() {
+2703:  function sincronizarPodioNaCamera() {
+2724:  function preparar() {
+2733:  document.addEventListener("DOMContentLoaded", preparar);

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Jogo v2 — Live Fonseca</title>
+  <link rel="stylesheet" href="css/overlay.css" />
+</head>
+<body>
+  <main class="v2-frame">
+    <header class="v2-header">
+      <div class="v2-titulo">ADIVINHE O DESENHO</div>
+      <div class="v2-sub"><span class="divas">DIVAS</span> vs <span class="feras">FERAS</span></div>
+    </header>
+
+    <section class="v2-tema-timer" aria-label="Tema e tempo">
+      <div class="v2-tema-bloco">
+        <div class="v2-tema-lbl">Tema</div>
+        <div class="v2-tema-val" id="tema-texto">TEMA: ANIMAIS</div>
+      </div>
+      <div class="v2-timer-wrap">
+        <span aria-hidden="true">⏱</span>
+        <span id="timer-texto">00:45</span>
+      </div>
+    </section>
+
+    <section class="v2-palco" id="area-camera">
+      <video id="video-camera" class="espelhado" autoplay playsinline muted></video>
+      <canvas id="quadro" width="400" height="360"></canvas>
+
+      <aside class="v2-ranks" aria-label="Rankings">
+        <div class="v2-card top1">
+          <div class="v2-card-tit">👑 TOP 1</div>
+          <div class="v2-lista" id="ranking-campeoes">
+            <div class="v2-linha"><span>Aguardando...</span><span>0</span></div>
+          </div>
+        </div>
+
+        <div class="v2-card tap">
+          <div class="v2-card-tit">💙 TAP</div>
+          <div class="v2-lista" id="ranking-taps">
+            <div class="v2-linha"><span>Aguardando...</span><span>0</span></div>
+          </div>
+        </div>
+
+        <div class="v2-card moedas" id="moedas-card-principal">
+          <div class="v2-card-tit">👑 TOP MOEDAS</div>
+          <div class="v2-moedas-avatar" id="moedas-avatar">?</div>
+          <div class="v2-moedas-arroba" id="moedas-arroba">@aguardando</div>
+          <div class="v2-moedas-qtd" id="moedas-qtd">0</div>
+        </div>
+      </aside>
+
+      <section class="v2-chat" id="chat-lista" aria-live="polite"></section>
+    </section>
+
+    <footer class="v2-footer">
+      <span class="v2-status" id="bridge-status">Conectando ponte...</span>
+      <div style="display:flex;gap:6px;">
+        <button class="v2-btn" type="button" id="btn-cam">📷 Câmera</button>
+        <button class="v2-btn" type="button" id="btn-teste">Teste Chat</button>
+      </div>
+    </footer>
+  </main>
+
+  <script src="js/desenhos.js"></script>
+  <script src="js/bridge-client.js"></script>
+  <script>
+    let stream = null;
+    document.getElementById('btn-cam').addEventListener('click', async () => {
+      const vid = document.getElementById('video-camera');
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+        vid.srcObject = null;
+        vid.style.display = 'none';
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+        vid.srcObject = stream;
+        vid.style.display = 'block';
+        await vid.play().catch(() => {});
+      } catch (_) {}
+    });
+    document.getElementById('btn-teste').addEventListener('click', () => {
+      window.JogoV2.onEvent({ type: 'chat', uniqueId: 'teste_live', comment: 'é um cachorro!' });
+      window.JogoV2.onEvent({ type: 'like', uniqueId: 'tap_user', likeCount: 25 });
+    });
+  </script>
+</body>
+</html>

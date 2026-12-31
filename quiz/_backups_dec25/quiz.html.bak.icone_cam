@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VEXA Quiz • /jogo/quiz</title>
+  <style>
+    :root {
+      --bg: #090e1a;
+      --card: rgba(15, 23, 42, 0.88);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px 10px 92px; /* respiro inferior para chat da live */
+    }
+    .topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .topo-esq {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .meta { min-width: 0; }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .titulo-curto {
+      margin: 4px 0 0;
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .acoes {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .grid-principal {
+      display: grid;
+      grid-template-columns: 1fr 78px;
+      gap: 8px;
+      align-items: start;
+    }
+    .palco {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .pergunta-box {
+      min-height: 86px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+    }
+    .categoria { font-size: 12px; color: var(--accent); font-weight: 700; }
+    .pergunta { font-size: 17px; line-height: 1.3; font-weight: 700; }
+    .opcoes {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 7px;
+    }
+    .opcao {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.72);
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .escada {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 4px;
+      font-size: 10px;
+      text-align: center;
+    }
+    .degrau {
+      padding: 3px 2px;
+      border-radius: 6px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .degrau.atual {
+      color: #090e1a;
+      background: var(--accent);
+      font-weight: 800;
+    }
+    .barra-ajudas {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      font-size: 11px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+    }
+  
+  main.grid-principal > section:not(#vexa-quiz-ref-wrap),
+  .pergunta-box,
+  .opcoes,
+  #timer-txt {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    height: 0 !important;
+    overflow: hidden !important;
+  }
+
+</style>
+<style id="vexa-quiz-ui-overlay">
+  @keyframes vexaFadeUp {
+    from { opacity: 0; transform: translateY(16px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes vexaPulsoOuro {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(250,204,21,0.5); }
+    50% { box-shadow: 0 0 0 10px rgba(250,204,21,0); }
+  }
+  body {
+    background: radial-gradient(circle at 50% 10%, #1e1b4b 0%, #090d16 68%) !important;
+    padding-bottom: 120px !important;
+  }
+  .palco {
+    position: relative;
+    width: min(94vw, 440px) !important;
+    margin: 12px auto 0 !important;
+    padding: 16px 14px 18px !important;
+    border-radius: 20px !important;
+    background: rgba(15, 23, 42, 0.88) !important;
+    border: 1px solid rgba(56, 189, 248, 0.28) !important;
+    animation: vexaFadeUp 0.26s ease-out;
+  }
+  .premio-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 auto 10px;
+    padding: 6px 18px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #f59e0b, #fde047);
+    color: #090d16;
+    font-weight: 900;
+    font-size: 16px;
+    letter-spacing: 0.04em;
+    box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35);
+  }
+  .opcao {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    overflow: hidden;
+    border-radius: 12px !important;
+    border: 1px solid rgba(56, 189, 248, 0.35) !important;
+    background: rgba(15, 23, 42, 0.72) !important;
+    transition: transform 0.2s ease, border-color 0.25s ease, opacity 0.25s ease;
+  }
+  .opcao::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--pct, 0%);
+    background: linear-gradient(90deg, rgba(245,158,11,0.34), rgba(56,189,248,0.16));
+    transition: width 0.35s ease;
+    pointer-events: none;
+  }
+  .opcao > * { position: relative; z-index: 1; }
+  .letra-badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: rgba(56, 189, 248, 0.18);
+    font-weight: 800;
+  }
+  .texto-op { flex: 1; }
+  .pct-op { font-weight: 800; color: #fde047; }
+  .opcao.eliminada { opacity: 0.25; }
+  .opcao.eliminada::after {
+    content: "✕";
+    position: absolute;
+    right: 12px;
+    font-size: 20px;
+    font-weight: 900;
+    color: #ef4444;
+    z-index: 2;
+  }
+  .opcao.correta {
+    border-color: #facc15 !important;
+    background: rgba(22, 163, 74, 0.28) !important;
+    animation: vexaPulsoOuro 1s ease-in-out 3;
+  }
+  .votantes-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .votante-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    background: rgba(30, 41, 59, 0.9);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+  }
+  .avatar-mini {
+    display: inline-grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #f59e0b;
+    color: #090d16;
+    font-weight: 900;
+    font-size: 10px;
+  }
+  .categoria-tela {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 20px;
+    background: radial-gradient(circle at 50% 35%, #2e1065, #090d16 82%);
+    text-align: center;
+    padding: 20px;
+  }
+  .categoria-tela.ativa { display: flex; animation: vexaFadeUp 0.28s ease-out; }
+  .cat-icone { font-size: 46px; }
+  .cat-label { font-size: 12px; letter-spacing: 0.14em; color: #93c5fd; font-weight: 700; }
+  .cat-nome { font-size: 28px; font-weight: 900; color: #fff; }
+  .cat-nivel { font-size: 12px; color: #fde047; font-weight: 700; }
+  .evento-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(2, 6, 23, 0.72); opacity: 0; pointer-events: none; transition: opacity 0.22s ease; }
+  .evento-overlay.visivel { opacity: 1; }
+  .evento-card { width: min(86vw, 340px); padding: 22px 18px; border-radius: 20px; text-align: center; background: linear-gradient(180deg, #1e1b4b, #0f172a); border: 2px solid #facc15; }
+  .evento-badge { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; color: #fde047; }
+  .evento-user { font-size: 24px; font-weight: 900; color: #fff; margin-top: 6px; }
+  .evento-sub { font-size: 14px; color: #cbd5e1; margin-top: 4px; }
+  #escada { position: fixed !important; inset: 0 !important; z-index: 75; display: grid; place-items: center; background: rgba(2, 6, 23, 0.84); opacity: 0; pointer-events: none; transform: scale(0.96); transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+  #escada.overlay-visivel { opacity: 1; transform: scale(1); }
+  .escada-header { width: min(88vw, 360px); text-align: center; font-weight: 900; font-size: 14px; color: #fde047; margin-bottom: 8px; }
+  .escada-lista { width: min(88vw, 360px); display: flex; flex-direction: column; gap: 5px; }
+  .degrau { padding: 7px 14px; border-radius: 999px; text-align: center; font-weight: 800; background: rgba(30, 58, 138, 0.72); border: 1px solid rgba(147, 197, 253, 0.35); color: #e2e8f0; }
+  .degrau.conquistado { background: rgba(21, 128, 61, 0.78); border-color: #4ade80; color: #fff; }
+  .degrau.atual { background: linear-gradient(90deg, #16a34a, #facc15); color: #090d16; transform: scale(1.06); }
+  .degrau.topo { border-color: #facc15; color: #fde047; }
+  .escada-rodape { width: min(88vw, 360px); margin-top: 8px; text-align: center; font-size: 11px; color: #94a3b8; }
+  .controles-debug { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .controles-debug.escondido { display: none !important; }
+  .chip-debug { position: fixed; right: 12px; bottom: 14px; z-index: 50; }
+</style>
+<style id="vexa-cat-fix">
+  .categoria-tela { pointer-events: none; }
+  .categoria-tela.ativa { pointer-events: auto; z-index: 30; }
+  .btn-iniciar-rodada {
+    margin-top: 12px;
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #f59e0b, #fde047);
+    color: #090d16;
+    border: none;
+    cursor: pointer;
+  }
+</style>
+<style id="vexa-hud-menu-fix">
+  body {
+    padding-top: 8px !important;
+    padding-bottom: 54px !important;
+  }
+  .palco {
+    margin: 4px auto 0 !important;
+    padding: 12px 12px 14px !important;
+  }
+  .premio-pill {
+    position: absolute !important;
+    top: 10px !important;
+    right: 10px !important;
+    margin: 0 !important;
+    padding: 4px 10px !important;
+    font-size: 12px !important;
+    line-height: 1.1 !important;
+    border-radius: 999px !important;
+    z-index: 12;
+  }
+  .vexa-menu-wrap {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 95;
+  }
+  .vexa-menu-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(9, 13, 22, 0.9);
+    color: #f8fafc;
+    font-size: 20px;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+  }
+  .vexa-menu-drawer {
+    display: none;
+    position: absolute;
+    top: 46px;
+    left: 0;
+    min-width: 168px;
+    padding: 8px;
+    border-radius: 14px;
+    background: rgba(15, 23, 42, 0.97);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
+    flex-direction: column;
+    gap: 6px;
+  }
+  .vexa-menu-drawer.aberto {
+    display: flex;
+  }
+  .vexa-menu-item {
+    width: 100%;
+    text-align: left;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    background: rgba(30, 41, 59, 0.85);
+    color: #f8fafc;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .vexa-menu-item:hover {
+    border-color: #facc15;
+  }
+  .chip-debug {
+    top: 10px !important;
+    right: 10px !important;
+    bottom: auto !important;
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+  }
+</style>
+<style id="vexa-topo-antigo-hide">
+  header .acoes, .topo-acoes, .barra-nav-quiz { display: none !important; }
+</style>
+
+<style id="vexa-hud-mini">
+  body {
+    padding-top: 8px !important;
+    padding-bottom: 32px !important;
+    overflow-x: hidden;
+  }
+  .palco {
+    position: relative;
+    width: min(92vw, 370px) !important;
+    margin: 12px auto 0 !important;
+    left: 50% !important;
+    right: auto !important;
+    padding: 11px 12px 13px !important;
+    border-radius: 16px !important;
+    transform: translateX(-50%) scale(0.88) !important;
+    transform-origin: top center !important;
+  }
+  .premio-pill {
+    top: 8px !important;
+    right: 8px !important;
+    padding: 3px 8px !important;
+    font-size: 10px !important;
+  }
+  #cat-txt {
+    font-size: 9px !important;
+    letter-spacing: 0.04em !important;
+  }
+  #perg-txt {
+    font-size: 14px !important;
+    line-height: 1.28 !important;
+    margin: 5px 0 8px !important;
+  }
+  .opcoes {
+    gap: 6px !important;
+  }
+  .opcao {
+    padding: 6px 9px !important;
+    gap: 7px !important;
+    border-radius: 10px !important;
+    font-size: 12px !important;
+  }
+  .letra-badge {
+    min-width: 22px !important;
+    height: 22px !important;
+    border-radius: 6px !important;
+    font-size: 10px !important;
+  }
+  .pct-op {
+    font-size: 11px !important;
+  }
+  .votantes-grid {
+    gap: 4px !important;
+    margin-top: 7px !important;
+  }
+  .votante-chip {
+    padding: 2px 6px !important;
+    font-size: 9px !important;
+  }
+  .controles-debug {
+    gap: 5px !important;
+    margin-top: 7px !important;
+  }
+  .controles-debug .btn {
+    padding: 5px 8px !important;
+    font-size: 10px !important;
+  }
+  .chip-debug {
+    padding: 5px 9px !important;
+    font-size: 10px !important;
+  }
+</style>
+<style id="vexa-timer-layout-clean">
+  body {
+    padding-top: 96px !important;
+    padding-bottom: 64px !important;
+    overflow-x: hidden;
+  }
+  .vexa-menu-wrap {
+    top: 12px !important;
+    left: 12px !important;
+    z-index: 95 !important;
+  }
+  .palco {
+    margin: 0 auto !important;
+    padding: 14px 12px 14px !important;
+    transform: translateX(-50%) scale(0.9) !important;
+  }
+  .premio-pill {
+    top: 12px !important;
+    right: 12px !important;
+    padding: 3px 9px !important;
+    font-size: 10px !important;
+    z-index: 8;
+  }
+  /* Deixa apenas o contador centralizado, escondendo 50/50 e Pular do topo */
+  .acoes-ajuda,
+  .ajudas-topo,
+  .topo-ajudas,
+  [data-acao="5050"].chip,
+  [data-acao="pular"].chip,
+  #btn-5050-topo,
+  #btn-pular-topo {
+    display: none !important;
+  }
+  .palco button[id*="5050"]:not(.btn),
+  .palco span[id*="5050"],
+  .palco button[id*="pular"]:not(.btn),
+  .palco span[id*="pular"] {
+    display: none !important;
+  }
+  #timer-txt {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 auto 8px !important;
+    padding: 6px 22px !important;
+    border-radius: 999px !important;
+    font-size: 22px !important;
+    line-height: 1.05 !important;
+    font-weight: 900 !important;
+    font-variant-numeric: tabular-nums !important;
+    letter-spacing: 0.08em !important;
+    color: #f8fafc !important;
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.98)) !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.55) !important;
+    box-shadow: 0 6px 18px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(250, 204, 21, 0.25) !important;
+  }
+  .chip-debug {
+    top: auto !important;
+    right: 12px !important;
+    bottom: 62px !important;
+    z-index: 78 !important;
+  }
+  .vexa-feedback-canto {
+    right: 12px !important;
+    bottom: 14px !important;
+  }
+</style>
+
+
+</head>
+<body>
+
+
+  <header class="topo">
+    <div class="topo-esq">
+      <div class="meta">
+        <span class="badge">VEXA • QUIZ</span>
+        <div class="titulo-curto" id="status-topo">Pronto p/ layout</div>
+      </div>
+    </div>
+    <nav class="acoes">
+      <a class="btn" href="/jogo">Desenho</a>
+      <a class="btn" href="/">Painel</a>
+    </nav>
+  </header>
+
+  
+        <span class="chip">Pular</span>
+        <span class="chip" id="timer-txt">00:30</span>
+      </div>
+      <div class="pergunta-box">
+        <div class="categoria" id="cat-txt">CATEGORIA • PRÉVIA</div>
+        <div class="pergunta" id="perg-txt">Aqui entra a pergunta do quiz com leitura limpa.</div>
+      </div>
+      <div class="opcoes">
+        <div class="opcao"><span><b>A</b> • Alternativa 1</span><span>0%</span></div>
+        <div class="opcao"><span><b>B</b> • Alternativa 2</span><span>0%</span></div>
+        <div class="opcao"><span><b>C</b> • Alternativa 3</span><span>0%</span></div>
+        <div class="opcao"><span><b>D</b> • Alternativa 4</span><span>0%</span></div>
+      </div>
+    </section>
+
+    <aside class="escada" id="escada"></aside>
+  </main>
+
+  <script>
+    const degraus = ['100', '200', '300', '500', '1K', '2K', '5K', '10K', '50K', '1M'];
+    const escadaEl = document.getElementById('escada');
+    degraus.forEach((v, i) => {
+      const d = document.createElement('div');
+      d.className = 'degrau' + (i === 1 ? ' atual' : '');
+      d.textContent = v;
+      escadaEl.appendChild(d);
+    });
+
+    
+  </script>
+  <script src="/quiz/quiz.js"></script>
+
+
+
+
+
+
+
+
+
+
+<style id="vexa-presentes-separado-css">
+  #vexa-presentes-dock {
+    position: relative !important;
+    width: min(95vw, 448px) !important;
+    margin: 12px auto 0 !important;
+    padding: 8px 10px !important;
+    border-radius: 16px !important;
+    background: rgba(9, 13, 22, 0.88) !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.35) !important;
+    z-index: 6 !important;
+  }
+  #vexa-presentes-dock .barra-ajudas,
+  #vexa-presentes-dock [class*="presente"] {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    margin: 0 !important;
+  }
+</style>
+
+
+
+
+
+<script id="vexa-presentes-separado-js">
+(function () {
+  function acharBlocoPresentes(palco) {
+    const filhos = Array.from(palco.querySelectorAll("div, section, ul"));
+    for (const el of filhos) {
+      if (el.closest("#vexa-presentes-dock")) continue;
+      if (el.contains(document.querySelector(".pergunta-box")) || el.contains(document.querySelector(".opcoes"))) continue;
+      const t = (el.textContent || "");
+      if (t.includes("50/50") && t.includes("Travar") && t.includes("Revelar") && t.includes("Pular")) {
+        // pega o menor contêiner que engloba os 4 sem ser um card individual
+        if (el.children.length >= 2) return el;
+      }
+    }
+    return null;
+  }
+
+  function separarPresentes() {
+    const palco = document.querySelector(".palco");
+    const grid = document.querySelector(".grid-principal");
+    if (!palco || !grid) return;
+
+    let dock = document.getElementById("vexa-presentes-dock");
+    if (!dock) {
+      dock = document.createElement("section");
+      dock.id = "vexa-presentes-dock";
+      grid.insertAdjacentElement("afterend", dock);
+    }
+
+    const alvo = acharBlocoPresentes(palco);
+    if (alvo && !dock.contains(alvo)) {
+      dock.appendChild(alvo);
+    }
+    dock.style.display = dock.children.length ? "" : "none";
+  }
+
+  separarPresentes();
+  new MutationObserver(separarPresentes).observe(document.body, { childList: true, subtree: true });
+})();
+</script>
+
+
+<style id="vexa-presentes-dock-css">
+  /* Tira qualquer camada de presentes/ajudas colada dentro do palco */
+  .palco .votantes-grid,
+  .palco .barra-presentes,
+  .palco .acoes-extras {
+    display: none !important;
+  }
+
+  /* Dock independente logo abaixo do quiz */
+  #vexa-presentes-dock {
+    position: relative !important;
+    width: min(95vw, 448px) !important;
+    margin: 14px auto 0 !important;
+    padding: 8px !important;
+    border-radius: 16px !important;
+    background: rgba(9, 13, 22, 0.9) !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.35) !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    z-index: 6 !important;
+  }
+  .vexa-gift-card {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    padding: 8px 4px !important;
+    border-radius: 12px !important;
+    background: rgba(15, 23, 42, 0.88) !important;
+    border: 1px solid rgba(148, 163, 184, 0.25) !important;
+    color: #f8fafc !important;
+    text-align: center !important;
+  }
+  .vexa-gift-ico { font-size: 16px; line-height: 1; }
+  .vexa-gift-tit { font-size: 11px; font-weight: 800; line-height: 1.1; }
+  .vexa-gift-sub { font-size: 9px; color: #94a3b8; line-height: 1.1; }
+</style>
+
+
+<script id="vexa-presentes-dock-js">
+(function () {
+  const itens = [
+    { ico: "🌴", tit: "50/50", sub: "Corta 2" },
+    { ico: "❤️", tit: "Travar", sub: "Timer" },
+    { ico: "🏆", tit: "Revelar", sub: "Escada" },
+    { ico: "🧸", tit: "Pular", sub: "Troca" }
+  ];
+  function montarDock() {
+    const main = document.querySelector("main.grid-principal");
+    if (!main || document.getElementById("vexa-presentes-dock")) return;
+    const dock = document.createElement("section");
+    dock.id = "vexa-presentes-dock";
+    dock.innerHTML = itens.map(i =>
+      `<div class="vexa-gift-card"><span class="vexa-gift-ico">${i.ico}</span><span class="vexa-gift-tit">${i.tit}</span><span class="vexa-gift-sub">${i.sub}</span></div>`
+    ).join("");
+    main.insertAdjacentElement("afterend", dock);
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", montarDock);
+  } else {
+    montarDock();
+  }
+})();
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<style id="vexa-identico-ref">
+  main.grid-principal > .palco,
+  body main.grid-principal .palco {
+    position: relative !important;
+    background: linear-gradient(180deg, rgba(16, 28, 52, 0.94), rgba(9, 16, 31, 0.95)) !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.35) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 14px 36px rgba(2, 6, 23, 0.72) !important;
+    padding: 14px 16px 14px !important;
+    gap: 10px !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Badge 100 dourado encaixado no canto superior direito do palco */
+  main.grid-principal .premio-pill {
+    position: absolute !important;
+    top: 12px !important;
+    right: 14px !important;
+    margin: 0 !important;
+    padding: 4px 12px !important;
+    font-size: 13px !important;
+    border-radius: 999px !important;
+    z-index: 4 !important;
+  }
+
+  /* Timer centralizado na referência */
+  main.grid-principal .barra-ajudas {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 36px !important;
+    margin: 0 !important;
+  }
+  main.grid-principal #timer-txt {
+    background: rgba(7, 15, 30, 0.95) !important;
+    border: 2px solid #38bdf8 !important;
+    color: #f8fafc !important;
+    border-radius: 999px !important;
+    padding: 4px 22px !important;
+    font-size: 18px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.05em !important;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.35) !important;
+  }
+
+  /* Caixa da pergunta */
+  main.grid-principal .pergunta-box {
+    background: rgba(12, 21, 39, 0.82) !important;
+    border: 1px solid rgba(148, 163, 184, 0.22) !important;
+    border-radius: 14px !important;
+    padding: 12px 14px !important;
+  }
+  main.grid-principal .categoria {
+    color: #60a5fa !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.06em !important;
+    margin-bottom: 5px !important;
+  }
+  main.grid-principal .pergunta {
+    color: #f8fafc !important;
+    font-size: 16px !important;
+    line-height: 1.28 !important;
+    font-weight: 700 !important;
+  }
+
+  /* Opções A/B/C/D em grade 2x2 */
+  main.grid-principal .opcoes {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  main.grid-principal .opcao {
+    background: rgba(15, 25, 46, 0.88) !important;
+    border: 1px solid rgba(148, 163, 184, 0.28) !important;
+    border-radius: 12px !important;
+    padding: 9px 12px !important;
+    color: #f8fafc !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+  }
+  main.grid-principal .opcao b,
+  main.grid-principal .letra-op {
+    background: rgba(30, 58, 138, 0.85) !important;
+    color: #93c5fd !important;
+    border-radius: 7px !important;
+    padding: 2px 7px !important;
+    font-weight: 800 !important;
+  }
+</style>
+
+
+
+
+
+
+
+
+
+<style id="vexa-hide-topo-left">
+  .topo .meta,
+  .topo #btn-pular,
+  .topo button[id*="pular"],
+  .topo button[class*="pular"] {
+    display: none !important;
+    visibility: hidden !important;
+  }
+</style>
+<style id="vexa-hide-pular-chip">
+  .topo .chip,
+  .topo [data-acao="pular"],
+  .topo span.chip {
+    display: none !important;
+    visibility: hidden !important;
+  }
+</style>
+<style id="vexa-timer-pular-fix">
+  #vexa-cam-moldura {
+    z-index: 15 !important;
+  }
+  .timer, #timer, .contador, [id*="timer"], [class*="timer"],
+  /* Esconde qualquer Pular solto na área superior/lateral da câmera */
+  body > button[id*="pular"],
+  body > span[id*="pular"],
+  body > div[id*="pular"],
+  [data-acao="pular"],
+  .btn-pular,
+  #btn-pular,
+  #btn-pular-topo,
+  .chip-pular {
+    display: none !important;
+    visibility: hidden !important;
+  }
+</style>
+<style id="vexa-cirurgico-cam-timer">
+  /* Esconde apenas o chip Pular ao lado do timer, sem esconder #timer-txt */
+  .barra-ajudas .chip:not(#timer-txt) {
+    display: none !important;
+  }
+  #timer-txt {
+    display: inline-flex !important;
+    visibility: visible !important;
+    position: relative;
+    z-index: 35 !important;
+  }
+  /* Camada da moldura abaixo do timer e sem bloquear cliques fora do vídeo */
+  #vexa-cam-moldura {
+    z-index: 25 !important;
+    pointer-events: none !important;
+  }
+  #vexa-cam-moldura
+</style>
+<style id="vexa-timer-borda-exata">
+  body #timer-txt,
+  #timer-txt {
+    position: fixed !important;
+    top: calc(2.6vh + 6px + 22.0vh) !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: auto !important;
+    margin: 0 !important;
+    transform: translate(calc(-50% - 4px), -50%) !important;
+    z-index: 90 !important;
+    pointer-events: none !important;
+  }
+</style>
+<style id="vexa-ref-style">
+  :root {
+    --vexa-quiz-top: 6px;
+    --vexa-quiz-max-w: 760px;
+    --vexa-quiz-bg: rgba(12, 23, 44, 0.94);
+    --vexa-quiz-border: rgba(100, 149, 237, 0.34);
+    --vexa-quiz-cyan: #38bdf8;
+    --vexa-quiz-card-h: 214px;
+    --vexa-quiz-opt-h: 46px;
+    --vexa-quiz-perg-size: 15.5px;
+    --vexa-quiz-opt-size: 13px;
+  }
+
+  #vexa-quiz-ref-wrap {
+    width: min(98vw, var(--vexa-quiz-max-w));
+    margin: var(--vexa-quiz-top) auto 10px;
+    position: relative;
+    z-index: 25;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+
+  .vexa-ref-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    margin-bottom: 4px;
+    min-height: 36px;
+  }
+
+  .vexa-ref-tag {
+    position: absolute;
+    left: 56px;
+    background: rgba(15, 42, 82, 0.95);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #93c5fd;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    padding: 5px 9px;
+    border-radius: 8px;
+  }
+
+  .vexa-ref-timer {
+    background: rgba(9, 18, 36, 0.96);
+    border: 2px solid var(--vexa-quiz-cyan);
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.32);
+    color: #f8fafc;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    padding: 3px 22px;
+    border-radius: 999px;
+    line-height: 1.15;
+  }
+
+  .vexa-ref-card {
+    background: var(--vexa-quiz-bg);
+    border: 1px solid var(--vexa-quiz-border);
+    border-radius: 16px;
+    padding: 10px 13px 12px;
+    height: var(--vexa-quiz-card-h);
+    max-height: var(--vexa-quiz-card-h);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    box-sizing: border-box;
+    box-shadow: 0 12px 28px rgba(2, 6, 23, 0.65);
+  }
+
+  .vexa-ref-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 3px;
+    flex: 0 0 auto;
+  }
+
+  .vexa-ref-cat {
+    color: #60a5fa;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .vexa-ref-pts {
+    background: rgba(30, 41, 59, 0.9);
+    border: 1px solid rgba(250, 204, 21, 0.35);
+    color: #facc15;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .vexa-ref-pergunta {
+    color: #f8fafc;
+    font-size: var(--vexa-quiz-perg-size);
+    font-weight: 800;
+    line-height: 1.2;
+    margin: 0 0 8px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    flex: 0 0 auto;
+  }
+
+  .vexa-ref-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: var(--vexa-quiz-opt-h) var(--vexa-quiz-opt-h);
+    grid-auto-flow: column;
+    gap: 7px 9px;
+    flex: 0 0 auto;
+  }
+
+  .vexa-ref-opt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+    background: rgba(15, 27, 51, 0.92);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 10px;
+    padding: 6px 10px;
+    color: #f1f5f9;
+    font-size: var(--vexa-quiz-opt-size);
+    font-weight: 700;
+    height: var(--vexa-quiz-opt-h);
+    max-height: var(--vexa-quiz-opt-h);
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  .vexa-ref-opt-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .vexa-ref-letra {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: rgba(30, 58, 95, 0.95);
+    border: 1px solid rgba(96, 165, 250, 0.35);
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+  }
+
+  .vexa-ref-txt {
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+    line-height: 1.12;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .vexa-ref-pct {
+    flex: 0 0 auto;
+    color: #94a3b8;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+
+  .vexa-ref-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 6px;
+  }
+
+  .vexa-ref-next {
+    background: rgba(15, 42, 82, 0.9);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #e0f2fe;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 11px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  main.grid-principal > section:not(#vexa-quiz-ref-wrap),
+  .pergunta-box,
+  .opcoes,
+  #timer-txt {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  #vexa-quiz-ref-wrap {
+    margin: var(--vexa-quiz-top) auto 10px !important;
+    transform-origin: top center !important;
+    transform: translate(-10px, -60px) scale(1) !important;
+  }
+</style>
+<script id="vexa-ref-js">
+(function () {
+  const PERGUNTAS_TESTE = [
+    {
+      categoria: 'CINEMA E TV • VOTAÇÃO',
+      pontos: 100,
+      pergunta: 'Em qual anime o protagonista usa a respiração do sol e carrega a irmã Nezuko?',
+      opcoes: [
+        { letra: 'A', texto: 'Naruto', pct: '0%' },
+        { letra: 'C', texto: 'Bleach', pct: '0%' },
+        { letra: 'B', texto: 'Demon Slayer', pct: '0%' },
+        { letra: 'D', texto: 'One Piece', pct: '0%' }
+      ]
+    },
+    {
+      categoria: 'CIÊNCIAS • VOTAÇÃO',
+      pontos: 100,
+      pergunta: 'Qual unidade mede a diferença de potencial elétrico em um circuito?',
+      opcoes: [
+        { letra: 'A', texto: 'Ampère', pct: '0%' },
+        { letra: 'C', texto: 'Volt', pct: '0%' },
+        { letra: 'B', texto: 'Ohm', pct: '0%' },
+        { letra: 'D', texto: 'Watt', pct: '0%' }
+      ]
+    }
+  ];
+
+  let idxTeste = 0;
+
+  function montarHUD() {
+    const main = document.querySelector('main.grid-principal') || document.body;
+    if (!main || document.getElementById('vexa-quiz-ref-wrap')) return;
+
+    const wrap = document.createElement('div');
+    wrap.id = 'vexa-quiz-ref-wrap';
+    wrap.innerHTML = `
+      <div class="vexa-ref-header">
+        <span class="vexa-ref-tag">VEXA • QUIZ</span>
+        <div class="vexa-ref-timer" id="vexa-ref-timer">00:22</div>
+      </div>
+      <div class="vexa-ref-card">
+        <div class="vexa-ref-meta">
+          <span class="vexa-ref-cat" id="vexa-ref-cat"></span>
+          <span class="vexa-ref-pts" id="vexa-ref-pts">100</span>
+        </div>
+        <h2 class="vexa-ref-pergunta" id="vexa-ref-pergunta"></h2>
+        <div class="vexa-ref-grid" id="vexa-ref-grid"></div>
+      </div>
+      <div class="vexa-ref-footer">
+        <button type="button" class="vexa-ref-next" id="vexa-ref-next">Próxima pergunta</button>
+      </div>
+    `;
+
+    const timerOrig = document.getElementById('timer-txt');
+    const secaoOrig = timerOrig ? timerOrig.closest('section') : null;
+    if (secaoOrig && secaoOrig.parentNode) {
+      secaoOrig.parentNode.insertBefore(wrap, secaoOrig.nextSibling);
+      secaoOrig.style.display = 'none';
+    } else {
+      main.appendChild(wrap);
+    }
+
+    document.getElementById('vexa-ref-next').addEventListener('click', () => {
+      idxTeste = (idxTeste + 1) % PERGUNTAS_TESTE.length;
+      renderPergunta(PERGUNTAS_TESTE[idxTeste]);
+    });
+
+    renderPergunta(PERGUNTAS_TESTE[0]);
+  }
+
+  function renderPergunta(p) {
+    const cat = document.getElementById('vexa-ref-cat');
+    const pts = document.getElementById('vexa-ref-pts');
+    const perg = document.getElementById('vexa-ref-pergunta');
+    const grid = document.getElementById('vexa-ref-grid');
+    if (!cat || !perg || !grid) return;
+
+    cat.textContent = p.categoria;
+    if (pts) pts.textContent = String(p.pontos ?? 100);
+    perg.textContent = p.pergunta;
+
+    // Ordem no grid com grid-auto-flow: column -> A/C esquerda, B/D direita
+    grid.innerHTML = p.opcoes.map((o) => `
+      <div class="vexa-ref-opt">
+        <div class="vexa-ref-opt-left">
+          <span class="vexa-ref-letra">${o.letra}</span>
+          <span class="vexa-ref-txt">${o.texto}</span>
+        </div>
+        <span class="vexa-ref-pct">${o.pct ?? '0%'}</span>
+      </div>
+    `).join('');
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', montarHUD);
+  } else {
+    montarHUD();
+
+  function esconderAntigo() {
+    document.querySelectorAll('.pergunta-box, .opcoes, #timer-txt').forEach((el) => {
+      const sec = el.closest('section');
+      if (sec && sec.id !== 'vexa-quiz-ref-wrap') {
+        sec.style.setProperty('display', 'none', 'important');
+      }
+      el.style.setProperty('display', 'none', 'important');
+    });
+  }
+  esconderAntigo();
+  setTimeout(esconderAntigo, 300);
+  setTimeout(esconderAntigo, 1200);
+
+  }
+})();
+</script>
+<video id="vexa-overlay-video" autoplay loop muted playsinline preload="auto" src="/jogo/quiz/fundo-canal.webm" style="position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;z-index:2;pointer-events:none;"></video>
+
+<style id="vexa-nova-cam-style">
+  #vexa-nova-cam {
+    position: fixed !important;
+    top: 8.8vh;
+    left: 50%;
+    width: min(85vw, 392px);
+    height: 22.4vh;
+    transform: translate(calc(-50% - 1px), -41px) scale(1) !important;
+    transform-origin: top center !important;
+    z-index: 30;
+    overflow: hidden;
+    display: none;
+    background: #020617;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    pointer-events: none;
+  }
+  #vexa-nova-cam.ativa {
+    display: block;
+  }
+  #vexa-nova-cam video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 42%;
+    display: block;
+    transform: scaleX(-1);
+  }
+  #vexa-quiz-ref-wrap {
+    transform-origin: top center !important;
+    transform: translate(-6px, 47px) scale(1) !important;
+  }
+</style>
+<script id="vexa-nova-cam-js">
+(function () {
+  if (window.__vexaNovaCam) return;
+
+  const wrap = document.createElement('div');
+  wrap.id = 'vexa-nova-cam';
+  const video = document.createElement('video');
+  video.id = 'vexa-nova-cam-video';
+  video.autoplay = true;
+  video.playsInline = true;
+  video.muted = true;
+  wrap.appendChild(video);
+
+  let stream = null;
+  let calOffset = { x: -1, y: -41, scale: 1 };
+
+  function renderTransform() {
+    const s = Number(calOffset.scale || 1).toFixed(2);
+    wrap.style.setProperty('transform-origin', 'top center', 'important');
+    wrap.style.setProperty('transform', `translate(calc(-50% + ${calOffset.x}px), ${calOffset.y}px) scale(${s})`, 'important');
+  }
+
+  let erroEl = null;
+    function mostrarErro(msg) {
+      wrap.classList.add('ativa');
+      if (!erroEl) {
+        erroEl = document.createElement('div');
+        erroEl.style.cssText = 'position:absolute;inset:8px;display:flex;align-items:center;justify-content:center;text-align:center;color:#f8fafc;background:rgba(2,6,23,0.82);font:700 12px/1.3 system-ui,sans-serif;padding:8px;border-radius:6px;';
+        wrap.appendChild(erroEl);
+      }
+      erroEl.textContent = msg;
+    }
+    function limparErro() {
+      if (erroEl) { erroEl.remove(); erroEl = null; }
+    }
+    async function ligar() {
+      if (stream) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        mostrarErro('Sem acesso à câmera neste navegador');
+        return;
+      }
+      mostrarErro('Abrindo câmera...');
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+      } catch (e1) {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user' },
+          audio: false
+        });
+      }
+      limparErro();
+      video.srcObject = stream;
+      wrap.classList.add('ativa');
+      renderTransform();
+      sincronizarBotoes(true);
+    }
+
+  function desligar() {
+    if (stream) {
+      stream.getTracks().forEach((t) => t.stop());
+      stream = null;
+    }
+    video.srcObject = null;
+    wrap.classList.remove('ativa');
+    sincronizarBotoes(false);
+  }
+
+  function sincronizarBotoes(ligada) {
+    document.querySelectorAll('button, [role="button"], a, .vexa-menu-item, .menu-item').forEach((el) => {
+      const id = (el.id || '').toLowerCase();
+      const txt = (el.textContent || '').trim().toLowerCase();
+      if (id.includes('cam') || txt === 'câmera' || txt === 'camera' || txt === 'ligar câmera' || txt === 'desligar câmera') {
+        el.textContent = ligada ? 'Desligar câmera' : 'Câmera';
+      }
+    });
+  }
+
+  async function alternar() {
+    if (stream) desligar();
+    else {
+      try { await ligar(); } catch (e) { console.error('[VEXA-NOVA-CAM]', e); mostrarErro('Erro: ' + (e.name || e.message || 'câmera')); }
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('button, [role="button"], a, .vexa-menu-item, .menu-item');
+    if (!btn) return;
+    if (btn.closest('#vexa-cal-pad') || btn.id === 'vexa-cal-toggle') return;
+    const id = (btn.id || '').toLowerCase();
+    const txt = (btn.textContent || '').trim().toLowerCase();
+    if (id.includes('cam') || txt.includes('câmera') || txt.includes('camera')) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+      alternar();
+    }
+  }, true);
+
+  // Integração limpa com o calibrador existente (se houver)
+  window.__vexaNovaCam = {
+    el: wrap,
+    ligar,
+    desligar,
+    alternar,
+    setCal(cfg) {
+      if (!cfg) return;
+      calOffset = {
+        x: Number(cfg.x || 0),
+        y: Number(cfg.y || 0),
+        scale: Number(cfg.scale || 1)
+      };
+      renderTransform();
+    }
+  };
+
+  function montar() {
+    if (!document.getElementById('vexa-nova-cam')) {
+      document.body.appendChild(wrap);
+    }
+    renderTransform();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', montar, { once: true });
+  } else {
+    montar();
+  }
+})();
+</script>
+<style id="vexa-cam-btn-flutuante-style">
+  #vexa-cam-btn-flutuante {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    z-index: 2147483640;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(56, 189, 248, 0.85);
+    background: rgba(9, 14, 26, 0.94);
+    color: #f8fafc;
+    font: 800 12px/1 system-ui, -apple-system, sans-serif;
+    letter-spacing: 0.02em;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  #vexa-cam-btn-flutuante .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #64748b;
+    flex-shrink: 0;
+  }
+  #vexa-cam-btn-flutuante.on {
+    border-color: rgba(34, 197, 94, 0.95);
+    background: rgba(5, 46, 22, 0.95);
+  }
+  #vexa-cam-btn-flutuante.on .dot {
+    background: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+  }
+</style>
+<script id="vexa-cam-btn-flutuante-js">
+(function () {
+  if (document.getElementById('vexa-cam-btn-flutuante')) return;
+
+  const btn = document.createElement('button');
+  btn.id = 'vexa-cam-btn-flutuante';
+  btn.type = 'button';
+  btn.innerHTML = '<span class="dot"></span><span class="lbl">Ligar Câmera</span>';
+
+  function temStreamAtivo() {
+    const cam = window.__vexaNovaCam;
+    const vid = cam && cam.el ? cam.el.querySelector('video') : document.getElementById('vexa-nova-cam-video');
+    const ativa = Boolean(
+      (cam && cam.el && cam.el.classList.contains('ativa')) ||
+      (vid && vid.srcObject && vid.srcObject.getVideoTracks && vid.srcObject.getVideoTracks().some((t) => t.readyState === 'live'))
+    );
+    btn.classList.toggle('on', ativa);
+    const lbl = btn.querySelector('.lbl');
+    if (lbl) lbl.textContent = ativa ? 'Desligar Câmera' : 'Ligar Câmera';
+  }
+
+  btn.addEventListener('click', async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const cam = window.__vexaNovaCam;
+    const lbl = btn.querySelector('.lbl');
+    if (!cam) {
+      if (lbl) lbl.textContent = 'Sem Cam JS';
+      return;
+    }
+    try {
+      await cam.alternar();
+    } catch (err) {
+      if (lbl) lbl.textContent = 'Erro Câmera';
+    }
+    setTimeout(temStreamAtivo, 120);
+  }, true);
+
+  function montar() {
+    if (!document.getElementById('vexa-cam-btn-flutuante')) {
+      document.body.appendChild(btn);
+    }
+    temStreamAtivo();
+    setInterval(temStreamAtivo, 1200);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', montar, { once: true });
+  } else {
+    montar();
+  }
+})();
+</script>
+</body>
+<style id="vexa-cal-style">
+  html #vexa-cal-toggle,
+  body #vexa-cal-toggle {
+    position: fixed !important;
+    left: 8px !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: 0 !important;
+    margin: 0 !important;
+    transform: none !important;
+    padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 2147483647 !important;
+    background: rgba(9, 18, 36, 0.98) !important;
+    border: 1px solid rgba(56, 189, 248, 0.85) !important;
+    border-bottom: 0 !important;
+    border-radius: 10px 10px 0 0 !important;
+    color: #e0f2fe !important;
+    font-family: system-ui, sans-serif !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    cursor: pointer !important;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.8) !important;
+  }
+
+  html #vexa-cal-pad,
+  body #vexa-cal-pad {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: auto !important;
+    bottom: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    margin: 0 !important;
+    transform: none !important;
+    padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 2147483646 !important;
+    background: rgba(5, 10, 20, 0.99) !important;
+    border-top: 1px solid rgba(56, 189, 248, 0.85) !important;
+    color: #e2e8f0 !important;
+    font-family: system-ui, sans-serif !important;
+    font-size: 10px !important;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.9) !important;
+    user-select: none !important;
+    box-sizing: border-box !important;
+  }
+  html #vexa-cal-pad:not(.open),
+  body #vexa-cal-pad:not(.open) { display: none !important; }
+  html #vexa-cal-pad.open,
+  body #vexa-cal-pad.open { display: block !important; }
+  #vexa-cal-pad .vexa-cal-top,
+  #vexa-cal-pad .vexa-cal-bot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    width: 100%;
+  }
+  #vexa-cal-pad .vexa-cal-bot { margin-top: 4px; }
+  #vexa-cal-pad .row { display: flex; gap: 3px; align-items: center; flex-wrap: nowrap; }
+  #vexa-cal-pad button {
+    background: rgba(30, 58, 95, 0.96);
+    border: 1px solid rgba(148, 163, 184, 0.4);
+    color: #f8fafc;
+    border-radius: 7px;
+    padding: 4px 7px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 30px;
+    touch-action: manipulation;
+  }
+  #vexa-cal-pad button.active {
+    border-color: #38bdf8;
+    background: rgba(2, 132, 199, 0.78);
+  }
+  #vexa-cal-readout { color: #7dd3fc; font-weight: 700; white-space: nowrap; }
+  body.vexa-cal-open { padding-bottom: 84px !important; }
+</style>
+<script id="vexa-cal-js">
+(function () {
+  ['vexa-cal-pad', 'vexa-cal-toggle'].forEach((id) => {
+    document.querySelectorAll('#' + id).forEach((el) => el.remove());
+  });
+
+  function getCamEl() { return document.getElementById('vexa-nova-cam'); }
+
+  function getHudEl() {
+    return document.getElementById('vexa-quiz-ref-wrap');
+  }
+
+  const state = {
+    target: 'cam',
+    step: 5,
+    zoomStep: 0.05,
+    open: false,
+    hud: { x: -10, y: -60, scale: 1 },
+    cam: { x: -1, y: -167, scale: 1 }
+  };
+
+  function currentObj() {
+    return state[state.target];
+  }
+
+  function applyOne(el, cfg, isCam) {
+    if (!el) return;
+    if (isCam && window.__vexaNovaCam) {
+      el.style.setProperty("position", "fixed", "important");
+      window.__vexaNovaCam.setCal(cfg);
+      return;
+    }
+    const s = Number(cfg.scale.toFixed(2));
+    el.style.setProperty('transform-origin', 'top center', 'important');
+    el.style.setProperty('transform', `translate(${cfg.x}px, ${cfg.y}px) scale(${s})`, 'important');
+  }
+
+  function applyAll() {
+    applyOne(getHudEl(), state.hud, false);
+    applyOne(getCamEl(), state.cam, true);
+    const cfg = currentObj();
+    const ro = document.getElementById('vexa-cal-readout');
+    const alvoTxt = state.target === 'hud' ? 'HUD' : (getCamEl() ? 'CAM' : 'CAM?');
+    if (ro) {
+      ro.textContent = `${alvoTxt} X:${cfg.x} Y:${cfg.y} Z:${cfg.scale.toFixed(2)}x`;
+    }
+  }
+
+  function buildCSS() {
+    const h = state.hud;
+    const c = state.cam;
+    const camEl = getCamEl();
+    const camSel = camEl && camEl.id ? '#' + camEl.id : '#vexa-cam-moldura';
+    return `/* Gerado pelo calibrador VEXA */
+#vexa-quiz-ref-wrap {
+  transform-origin: top center !important;
+  transform: translate(${h.x}px, ${h.y}px) scale(${Number(h.scale.toFixed(2))}) !important;
+}
+body ${camSel},
+${camSel} {
+  position: relative !important;
+  z-index: 30 !important;
+  transform-origin: top center !important;
+  transform: translate(${c.x}px, ${c.y}px) scale(${Number(c.scale.toFixed(2))}) !important;
+}
+`;
+  }
+
+  function downloadCSS() {
+    const blob = new Blob([buildCSS()], { type: 'text/css;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'vexa-layout-calibrado.css';
+    document.documentElement.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.id = 'vexa-cal-toggle';
+  toggle.textContent = 'Mover HUD / Cam';
+
+  const pad = document.createElement('div');
+  pad.id = 'vexa-cal-pad';
+  pad.innerHTML = `
+    <div class="vexa-cal-top">
+      <span id="vexa-cal-readout">CAM X:0 Y:0 Z:1.00x</span>
+      <div class="row">
+        <button type="button" data-target="hud">HUD</button>
+        <button type="button" data-target="cam" class="active">Cam</button>
+      </div>
+      <div class="row">
+        <button type="button" id="vexa-cal-dl">Baixar CSS</button>
+        <button type="button" id="vexa-cal-close">Fechar</button>
+      </div>
+    </div>
+    <div class="vexa-cal-bot">
+      <div class="row">
+        <button type="button" data-step="1">1</button>
+        <button type="button" data-step="5" class="active">5</button>
+        <button type="button" data-step="15">15</button>
+      </div>
+      <div class="row">
+        <button type="button" data-dir="left">←</button>
+        <button type="button" data-dir="up">↑</button>
+        <button type="button" data-dir="down">↓</button>
+        <button type="button" data-dir="right">→</button>
+        <button type="button" data-dir="reset">0</button>
+      </div>
+      <div class="row">
+        <button type="button" data-zoom="out">-</button>
+        <button type="button" data-zoom="reset">1x</button>
+        <button type="button" data-zoom="in">+</button>
+      </div>
+    </div>
+  `;
+
+  function setOpen(nextOpen) {
+    state.open = nextOpen;
+    pad.classList.toggle('open', state.open);
+    document.body.classList.toggle('vexa-cal-open', state.open);
+    toggle.style.setProperty('display', state.open ? 'none' : 'block', 'important');
+  }
+
+  toggle.addEventListener('click', () => setOpen(true));
+  pad.querySelector('#vexa-cal-close').addEventListener('click', () => setOpen(false));
+
+  pad.querySelectorAll('[data-target]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.target = btn.dataset.target;
+      pad.querySelectorAll('[data-target]').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      applyAll();
+    });
+  });
+
+  pad.querySelectorAll('[data-step]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.step = Number(btn.dataset.step);
+      pad.querySelectorAll('[data-step]').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      applyAll();
+    });
+  });
+
+  pad.querySelectorAll('[data-dir]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cfg = currentObj();
+      const d = btn.dataset.dir;
+      if (d === 'up') cfg.y -= state.step;
+      if (d === 'down') cfg.y += state.step;
+      if (d === 'left') cfg.x -= state.step;
+      if (d === 'right') cfg.x += state.step;
+      if (d === 'reset') { cfg.x = 0; cfg.y = 0; }
+      applyAll();
+    });
+  });
+
+  pad.querySelectorAll('[data-zoom]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cfg = currentObj();
+      const z = btn.dataset.zoom;
+      if (z === 'in') cfg.scale = Math.min(1.6, cfg.scale + state.zoomStep);
+      if (z === 'out') cfg.scale = Math.max(0.55, cfg.scale - state.zoomStep);
+      if (z === 'reset') cfg.scale = 1;
+      applyAll();
+    });
+  });
+
+  pad.querySelector('#vexa-cal-dl').addEventListener('click', downloadCSS);
+
+  document.documentElement.appendChild(pad);
+  document.documentElement.appendChild(toggle);
+  setOpen(false);
+  applyAll();
+})();
+</script>
+<style id="vexa-remover-presentes-style">
+  #vexa-presentes-dock,
+  #vexa-presentes-barra,
+  .vexa-presentes-barra,
+  .vexa-gift-card,
+  .barra-ajudas,
+  .acoes-ajuda,
+  .ajudas-topo,
+  .topo-ajudas,
+  [id*="presentes-dock"],
+  [class*="presente-pill"] {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    height: 0 !important;
+    overflow: hidden !important;
+  }
+</style>
+<script id="vexa-remover-presentes-js">
+(function () {
+  const SELETORES = [
+    '#vexa-presentes-dock',
+    '#vexa-presentes-barra',
+    '.vexa-presentes-barra',
+    '.vexa-gift-card',
+    '.barra-ajudas',
+    '.acoes-ajuda',
+    '.ajudas-topo',
+    '.topo-ajudas'
+  ];
+
+  function limparPresentes() {
+    SELETORES.forEach((sel) => {
+      document.querySelectorAll(sel).forEach((el) => el.remove());
+    });
+  }
+
+  limparPresentes();
+
+  const obs = new MutationObserver(() => {
+    limparPresentes();
+  });
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+
+  // Injeta botão de toggle/limpeza no painel existente sem quebrar o calibrador
+  const pad = document.getElementById('vexa-cal-pad');
+  if (pad && !document.getElementById('vexa-cal-rm-gifts')) {
+    const topBar = pad.querySelector('.vexa-cal-top');
+    if (topBar) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'vexa-cal-rm-gifts';
+      btn.textContent = 'Limpar Em Breve';
+      btn.addEventListener('click', () => {
+        limparPresentes();
+        btn.textContent = 'Removido ✓';
+      });
+      topBar.appendChild(btn);
+    }
+  }
+})();
+</script>
+</html>

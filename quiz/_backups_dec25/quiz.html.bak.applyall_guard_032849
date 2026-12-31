@@ -1,0 +1,3471 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VEXA Quiz • /jogo/quiz</title>
+  <style>
+    :root {
+      --bg: #090e1a;
+      --card: rgba(15, 23, 42, 0.88);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px 10px 92px; /* respiro inferior para chat da live */
+    }
+    .topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .topo-esq {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .meta { min-width: 0; }
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .titulo-curto {
+      margin: 4px 0 0;
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .acoes {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .grid-principal {
+      display: grid;
+      grid-template-columns: 1fr 78px;
+      gap: 8px;
+      align-items: start;
+    }
+    .palco {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .pergunta-box {
+      min-height: 86px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+    }
+    .categoria { font-size: 12px; color: var(--accent); font-weight: 700; }
+    .pergunta { font-size: 17px; line-height: 1.3; font-weight: 700; }
+    .opcoes {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 7px;
+    }
+    .opcao {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.72);
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .escada {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 4px;
+      font-size: 10px;
+      text-align: center;
+    }
+    .degrau {
+      padding: 3px 2px;
+      border-radius: 6px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .degrau.atual {
+      color: #090e1a;
+      background: var(--accent);
+      font-weight: 800;
+    }
+    .barra-ajudas {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      font-size: 11px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+    }
+  
+  main.grid-principal > section:not(#vexa-quiz-ref-wrap),
+  .pergunta-box,
+  .opcoes,
+  #timer-txt {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    height: 0 !important;
+    overflow: hidden !important;
+  }
+
+</style>
+<style id="vexa-quiz-ui-overlay">
+  @keyframes vexaFadeUp {
+    from { opacity: 0; transform: translateY(16px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes vexaPulsoOuro {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(250,204,21,0.5); }
+    50% { box-shadow: 0 0 0 10px rgba(250,204,21,0); }
+  }
+  body {
+    background: radial-gradient(circle at 50% 10%, #1e1b4b 0%, #090d16 68%) !important;
+    padding-bottom: 120px !important;
+  }
+  .palco {
+    position: relative;
+    width: min(94vw, 440px) !important;
+    margin: 12px auto 0 !important;
+    padding: 16px 14px 18px !important;
+    border-radius: 20px !important;
+    background: rgba(15, 23, 42, 0.88) !important;
+    border: 1px solid rgba(56, 189, 248, 0.28) !important;
+    animation: vexaFadeUp 0.26s ease-out;
+  }
+  .premio-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 auto 10px;
+    padding: 6px 18px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #f59e0b, #fde047);
+    color: #090d16;
+    font-weight: 900;
+    font-size: 16px;
+    letter-spacing: 0.04em;
+    box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35);
+  }
+  .opcao {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    overflow: hidden;
+    border-radius: 12px !important;
+    border: 1px solid rgba(56, 189, 248, 0.35) !important;
+    background: rgba(15, 23, 42, 0.72) !important;
+    transition: transform 0.2s ease, border-color 0.25s ease, opacity 0.25s ease;
+  }
+  .opcao::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--pct, 0%);
+    background: linear-gradient(90deg, rgba(245,158,11,0.34), rgba(56,189,248,0.16));
+    transition: width 0.35s ease;
+    pointer-events: none;
+  }
+  .opcao > * { position: relative; z-index: 1; }
+  .letra-badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: rgba(56, 189, 248, 0.18);
+    font-weight: 800;
+  }
+  .texto-op { flex: 1; }
+  .pct-op { font-weight: 800; color: #fde047; }
+  .opcao.eliminada { opacity: 0.25; }
+  .opcao.eliminada::after {
+    content: "✕";
+    position: absolute;
+    right: 12px;
+    font-size: 20px;
+    font-weight: 900;
+    color: #ef4444;
+    z-index: 2;
+  }
+  .opcao.correta {
+    border-color: #facc15 !important;
+    background: rgba(22, 163, 74, 0.28) !important;
+    animation: vexaPulsoOuro 1s ease-in-out 3;
+  }
+  .votantes-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .votante-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    background: rgba(30, 41, 59, 0.9);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+  }
+  .avatar-mini {
+    display: inline-grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #f59e0b;
+    color: #090d16;
+    font-weight: 900;
+    font-size: 10px;
+  }
+  .categoria-tela {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 20px;
+    background: radial-gradient(circle at 50% 35%, #2e1065, #090d16 82%);
+    text-align: center;
+    padding: 20px;
+  }
+  .categoria-tela.ativa { display: flex; animation: vexaFadeUp 0.28s ease-out; }
+  .cat-icone { font-size: 46px; }
+  .cat-label { font-size: 12px; letter-spacing: 0.14em; color: #93c5fd; font-weight: 700; }
+  .cat-nome { font-size: 28px; font-weight: 900; color: #fff; }
+  .cat-nivel { font-size: 12px; color: #fde047; font-weight: 700; }
+  .evento-overlay { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(2, 6, 23, 0.72); opacity: 0; pointer-events: none; transition: opacity 0.22s ease; }
+  .evento-overlay.visivel { opacity: 1; }
+  .evento-card { width: min(86vw, 340px); padding: 22px 18px; border-radius: 20px; text-align: center; background: linear-gradient(180deg, #1e1b4b, #0f172a); border: 2px solid #facc15; }
+  .evento-badge { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; color: #fde047; }
+  .evento-user { font-size: 24px; font-weight: 900; color: #fff; margin-top: 6px; }
+  .evento-sub { font-size: 14px; color: #cbd5e1; margin-top: 4px; }
+  #escada { position: fixed !important; inset: 0 !important; z-index: 75; display: grid; place-items: center; background: rgba(2, 6, 23, 0.84); opacity: 0; pointer-events: none; transform: scale(0.96); transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
+  #escada.overlay-visivel { opacity: 1; transform: scale(1); }
+  .escada-header { width: min(88vw, 360px); text-align: center; font-weight: 900; font-size: 14px; color: #fde047; margin-bottom: 8px; }
+  .escada-lista { width: min(88vw, 360px); display: flex; flex-direction: column; gap: 5px; }
+  .degrau { padding: 7px 14px; border-radius: 999px; text-align: center; font-weight: 800; background: rgba(30, 58, 138, 0.72); border: 1px solid rgba(147, 197, 253, 0.35); color: #e2e8f0; }
+  .degrau.conquistado { background: rgba(21, 128, 61, 0.78); border-color: #4ade80; color: #fff; }
+  .degrau.atual { background: linear-gradient(90deg, #16a34a, #facc15); color: #090d16; transform: scale(1.06); }
+  .degrau.topo { border-color: #facc15; color: #fde047; }
+  .escada-rodape { width: min(88vw, 360px); margin-top: 8px; text-align: center; font-size: 11px; color: #94a3b8; }
+  .controles-debug { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .controles-debug.escondido { display: none !important; }
+  .chip-debug { position: fixed; right: 12px; bottom: 14px; z-index: 50; }
+</style>
+<style id="vexa-cat-fix">
+  .categoria-tela { pointer-events: none; }
+  .categoria-tela.ativa { pointer-events: auto; z-index: 30; }
+  .btn-iniciar-rodada {
+    margin-top: 12px;
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #f59e0b, #fde047);
+    color: #090d16;
+    border: none;
+    cursor: pointer;
+  }
+</style>
+<style id="vexa-hud-menu-fix">
+  body {
+    padding-top: 8px !important;
+    padding-bottom: 54px !important;
+  }
+  .palco {
+    margin: 4px auto 0 !important;
+    padding: 12px 12px 14px !important;
+  }
+  .premio-pill {
+    position: absolute !important;
+    top: 10px !important;
+    right: 10px !important;
+    margin: 0 !important;
+    padding: 4px 10px !important;
+    font-size: 12px !important;
+    line-height: 1.1 !important;
+    border-radius: 999px !important;
+    z-index: 12;
+  }
+  .vexa-menu-wrap {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 95;
+  }
+  .vexa-menu-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(9, 13, 22, 0.9);
+    color: #f8fafc;
+    font-size: 20px;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+  }
+  .vexa-menu-drawer {
+    display: none;
+    position: absolute;
+    top: 46px;
+    left: 0;
+    min-width: 168px;
+    padding: 8px;
+    border-radius: 14px;
+    background: rgba(15, 23, 42, 0.97);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
+    flex-direction: column;
+    gap: 6px;
+  }
+  .vexa-menu-drawer.aberto {
+    display: flex;
+  }
+  .vexa-menu-item {
+    width: 100%;
+    text-align: left;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    background: rgba(30, 41, 59, 0.85);
+    color: #f8fafc;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .vexa-menu-item:hover {
+    border-color: #facc15;
+  }
+  .chip-debug {
+    top: 10px !important;
+    right: 10px !important;
+    bottom: auto !important;
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+  }
+</style>
+
+<style id="vexa-hud-mini">
+  body {
+    padding-top: 8px !important;
+    padding-bottom: 32px !important;
+    overflow-x: hidden;
+  }
+  .palco {
+    position: relative;
+    width: min(92vw, 370px) !important;
+    margin: 12px auto 0 !important;
+    left: 50% !important;
+    right: auto !important;
+    padding: 11px 12px 13px !important;
+    border-radius: 16px !important;
+    transform: translateX(-50%) scale(0.88) !important;
+    transform-origin: top center !important;
+  }
+  .premio-pill {
+    top: 8px !important;
+    right: 8px !important;
+    padding: 3px 8px !important;
+    font-size: 10px !important;
+  }
+  #cat-txt {
+    font-size: 9px !important;
+    letter-spacing: 0.04em !important;
+  }
+  #perg-txt {
+    font-size: 14px !important;
+    line-height: 1.28 !important;
+    margin: 5px 0 8px !important;
+  }
+  .opcoes {
+    gap: 6px !important;
+  }
+  .opcao {
+    padding: 6px 9px !important;
+    gap: 7px !important;
+    border-radius: 10px !important;
+    font-size: 12px !important;
+  }
+  .letra-badge {
+    min-width: 22px !important;
+    height: 22px !important;
+    border-radius: 6px !important;
+    font-size: 10px !important;
+  }
+  .pct-op {
+    font-size: 11px !important;
+  }
+  .votantes-grid {
+    gap: 4px !important;
+    margin-top: 7px !important;
+  }
+  .votante-chip {
+    padding: 2px 6px !important;
+    font-size: 9px !important;
+  }
+  .controles-debug {
+    gap: 5px !important;
+    margin-top: 7px !important;
+  }
+  .controles-debug .btn {
+    padding: 5px 8px !important;
+    font-size: 10px !important;
+  }
+  .chip-debug {
+    padding: 5px 9px !important;
+    font-size: 10px !important;
+  }
+</style>
+<style id="vexa-timer-layout-clean">
+  body {
+    padding-top: 96px !important;
+    padding-bottom: 64px !important;
+    overflow-x: hidden;
+  }
+  .vexa-menu-wrap {
+    top: 12px !important;
+    left: 12px !important;
+    z-index: 95 !important;
+  }
+  .palco {
+    margin: 0 auto !important;
+    padding: 14px 12px 14px !important;
+    transform: translateX(-50%) scale(0.9) !important;
+  }
+  .premio-pill {
+    top: 12px !important;
+    right: 12px !important;
+    padding: 3px 9px !important;
+    font-size: 10px !important;
+    z-index: 8;
+  }
+  /* Deixa apenas o contador centralizado, escondendo 50/50 e Pular do topo */
+  .acoes-ajuda,
+  .ajudas-topo,
+  .topo-ajudas,
+  [data-acao="5050"].chip,
+  [data-acao="pular"].chip,
+  #btn-5050-topo,
+  #btn-pular-topo {
+    display: none !important;
+  }
+  .palco button[id*="5050"]:not(.btn),
+  .palco span[id*="5050"],
+  .palco button[id*="pular"]:not(.btn),
+  .palco span[id*="pular"] {
+    display: none !important;
+  }
+  #timer-txt {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 auto 8px !important;
+    padding: 6px 22px !important;
+    border-radius: 999px !important;
+    font-size: 22px !important;
+    line-height: 1.05 !important;
+    font-weight: 900 !important;
+    font-variant-numeric: tabular-nums !important;
+    letter-spacing: 0.08em !important;
+    color: #f8fafc !important;
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.98)) !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.55) !important;
+    box-shadow: 0 6px 18px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(250, 204, 21, 0.25) !important;
+  }
+  .chip-debug {
+    top: auto !important;
+    right: 12px !important;
+    bottom: 62px !important;
+    z-index: 78 !important;
+  }
+  .vexa-feedback-canto {
+    right: 12px !important;
+    bottom: 14px !important;
+  }
+</style>
+
+
+</head>
+<body>
+
+
+  <header class="topo">
+    <div class="topo-esq">
+      <div class="meta">
+        <span class="badge">VEXA • QUIZ</span>
+        <div class="titulo-curto" id="status-topo">Pronto p/ layout</div>
+      </div>
+    </div>
+    <nav class="acoes">
+      <a class="btn" href="/jogo">Desenho</a>
+      <a class="btn" href="/">Painel</a>
+    </nav>
+  </header>
+
+  
+        <span class="chip">Pular</span>
+        <span class="chip" id="timer-txt">00:30</span>
+      </div>
+      <div class="pergunta-box">
+        <div class="categoria" id="cat-txt">CATEGORIA • PRÉVIA</div>
+        <div class="pergunta" id="perg-txt">Aqui entra a pergunta do quiz com leitura limpa.</div>
+      </div>
+      <div class="opcoes">
+        <div class="opcao"><span><b>A</b> • Alternativa 1</span><span>0%</span></div>
+        <div class="opcao"><span><b>B</b> • Alternativa 2</span><span>0%</span></div>
+        <div class="opcao"><span><b>C</b> • Alternativa 3</span><span>0%</span></div>
+        <div class="opcao"><span><b>D</b> • Alternativa 4</span><span>0%</span></div>
+      </div>
+    </section>
+
+    <aside class="escada" id="escada"></aside>
+  </main>
+
+  <script>
+    const degraus = ['100', '200', '300', '500', '1K', '2K', '5K', '10K', '50K', '1M'];
+    const escadaEl = document.getElementById('escada');
+    degraus.forEach((v, i) => {
+      const d = document.createElement('div');
+      d.className = 'degrau' + (i === 1 ? ' atual' : '');
+      d.textContent = v;
+      escadaEl.appendChild(d);
+    });
+
+    
+  </script>
+  <script src="/quiz/quiz.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<style id="vexa-identico-ref">
+  main.grid-principal > .palco,
+  body main.grid-principal .palco {
+    position: relative !important;
+    background: linear-gradient(180deg, rgba(16, 28, 52, 0.94), rgba(9, 16, 31, 0.95)) !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.35) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 14px 36px rgba(2, 6, 23, 0.72) !important;
+    padding: 14px 16px 14px !important;
+    gap: 10px !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Badge 100 dourado encaixado no canto superior direito do palco */
+  main.grid-principal .premio-pill {
+    position: absolute !important;
+    top: 12px !important;
+    right: 14px !important;
+    margin: 0 !important;
+    padding: 4px 12px !important;
+    font-size: 13px !important;
+    border-radius: 999px !important;
+    z-index: 4 !important;
+  }
+
+  /* Timer centralizado na referência */
+  main.grid-principal .barra-ajudas {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 36px !important;
+    margin: 0 !important;
+  }
+  main.grid-principal #timer-txt {
+    background: rgba(7, 15, 30, 0.95) !important;
+    border: 2px solid #38bdf8 !important;
+    color: #f8fafc !important;
+    border-radius: 999px !important;
+    padding: 4px 22px !important;
+    font-size: 18px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.05em !important;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.35) !important;
+  }
+
+  /* Caixa da pergunta */
+  main.grid-principal .pergunta-box {
+    background: rgba(12, 21, 39, 0.82) !important;
+    border: 1px solid rgba(148, 163, 184, 0.22) !important;
+    border-radius: 14px !important;
+    padding: 12px 14px !important;
+  }
+  main.grid-principal .categoria {
+    color: #60a5fa !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.06em !important;
+    margin-bottom: 5px !important;
+  }
+  main.grid-principal .pergunta {
+    color: #f8fafc !important;
+    font-size: 16px !important;
+    line-height: 1.28 !important;
+    font-weight: 700 !important;
+  }
+
+  /* Opções A/B/C/D em grade 2x2 */
+  main.grid-principal .opcoes {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  main.grid-principal .opcao {
+    background: rgba(15, 25, 46, 0.88) !important;
+    border: 1px solid rgba(148, 163, 184, 0.28) !important;
+    border-radius: 12px !important;
+    padding: 9px 12px !important;
+    color: #f8fafc !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+  }
+  main.grid-principal .opcao b,
+  main.grid-principal .letra-op {
+    background: rgba(30, 58, 138, 0.85) !important;
+    color: #93c5fd !important;
+    border-radius: 7px !important;
+    padding: 2px 7px !important;
+    font-weight: 800 !important;
+  }
+</style>
+
+
+
+
+
+
+
+
+
+<style id="vexa-ref-style">
+  :root {
+    --vexa-quiz-top: 6px;
+    --vexa-quiz-max-w: 760px;
+    --vexa-quiz-bg: rgba(12, 23, 44, 0.94);
+    --vexa-quiz-border: rgba(100, 149, 237, 0.34);
+    --vexa-quiz-cyan: #38bdf8;
+    --vexa-quiz-card-h: 214px;
+    --vexa-quiz-opt-h: 46px;
+    --vexa-quiz-perg-size: 15.5px;
+    --vexa-quiz-opt-size: 13px;
+  }
+
+  #vexa-quiz-ref-wrap {
+    width: min(98vw, var(--vexa-quiz-max-w));
+    margin: var(--vexa-quiz-top) auto 10px;
+    position: relative;
+    z-index: 25;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+
+  .vexa-ref-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    margin-bottom: 4px;
+    min-height: 36px;
+  }
+
+  .vexa-ref-tag {
+    position: absolute;
+    left: 56px;
+    background: rgba(15, 42, 82, 0.95);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: #93c5fd;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    padding: 5px 9px;
+    border-radius: 8px;
+  }
+
+  .vexa-ref-timer {
+    background: rgba(9, 18, 36, 0.96);
+    border: 2px solid var(--vexa-quiz-cyan);
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.32);
+    color: #f8fafc;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    padding: 3px 22px;
+    border-radius: 999px;
+    line-height: 1.15;
+  }
+
+  .vexa-ref-card {
+    background: var(--vexa-quiz-bg);
+    border: 1px solid var(--vexa-quiz-border);
+    border-radius: 16px;
+    padding: 10px 13px 12px;
+    height: var(--vexa-quiz-card-h);
+    max-height: var(--vexa-quiz-card-h);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    box-sizing: border-box;
+    box-shadow: 0 12px 28px rgba(2, 6, 23, 0.65);
+  }
+
+  .vexa-ref-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 3px;
+    flex: 0 0 auto;
+  }
+
+  .vexa-ref-cat {
+    color: #60a5fa;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .vexa-ref-pts {
+    background: rgba(30, 41, 59, 0.9);
+    border: 1px solid rgba(250, 204, 21, 0.35);
+    color: #facc15;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .vexa-ref-pergunta {
+    color: #f8fafc;
+    font-size: var(--vexa-quiz-perg-size);
+    font-weight: 800;
+    line-height: 1.2;
+    margin: 0 0 8px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    flex: 0 0 auto;
+  }
+
+  .vexa-ref-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: var(--vexa-quiz-opt-h) var(--vexa-quiz-opt-h);
+    grid-auto-flow: column;
+    gap: 7px 9px;
+    flex: 0 0 auto;
+  }
+
+  .vexa-ref-opt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+    background: rgba(15, 27, 51, 0.92);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 10px;
+    padding: 6px 10px;
+    color: #f1f5f9;
+    font-size: var(--vexa-quiz-opt-size);
+    font-weight: 700;
+    height: var(--vexa-quiz-opt-h);
+    max-height: var(--vexa-quiz-opt-h);
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  .vexa-ref-opt-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .vexa-ref-letra {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: rgba(30, 58, 95, 0.95);
+    border: 1px solid rgba(96, 165, 250, 0.35);
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+  }
+
+  .vexa-ref-txt {
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+    line-height: 1.12;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .vexa-ref-pct {
+    flex: 0 0 auto;
+    color: #94a3b8;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+
+  .vexa-ref-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 6px;
+  }
+
+  .vexa-ref-next {
+    background: rgba(15, 42, 82, 0.9);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #e0f2fe;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 11px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  main.grid-principal > section:not(#vexa-quiz-ref-wrap),
+  .pergunta-box,
+  .opcoes,
+  #timer-txt {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  #vexa-quiz-ref-wrap {
+    margin: var(--vexa-quiz-top) auto 10px !important;
+    transform-origin: top center !important;
+    transform: translate(-10px, -60px) scale(1) !important;
+  }
+</style>
+<script id="vexa-ref-js">
+(function () {
+  const PERGUNTAS_TESTE = [
+    {
+      categoria: 'CINEMA E TV • VOTAÇÃO',
+      pontos: 100,
+      pergunta: 'Em qual anime o protagonista usa a respiração do sol e carrega a irmã Nezuko?',
+      opcoes: [
+        { letra: 'A', texto: 'Naruto', pct: '0%' },
+        { letra: 'C', texto: 'Bleach', pct: '0%' },
+        { letra: 'B', texto: 'Demon Slayer', pct: '0%' },
+        { letra: 'D', texto: 'One Piece', pct: '0%' }
+      ]
+    },
+    {
+      categoria: 'CIÊNCIAS • VOTAÇÃO',
+      pontos: 100,
+      pergunta: 'Qual unidade mede a diferença de potencial elétrico em um circuito?',
+      opcoes: [
+        { letra: 'A', texto: 'Ampère', pct: '0%' },
+        { letra: 'C', texto: 'Volt', pct: '0%' },
+        { letra: 'B', texto: 'Ohm', pct: '0%' },
+        { letra: 'D', texto: 'Watt', pct: '0%' }
+      ]
+    }
+  ];
+
+  let idxTeste = 0;
+
+  function montarHUD() {
+    const main = document.querySelector('main.grid-principal') || document.body;
+    if (!main || document.getElementById('vexa-quiz-ref-wrap')) return;
+
+    const wrap = document.createElement('div');
+    wrap.id = 'vexa-quiz-ref-wrap';
+    wrap.innerHTML = `
+      <div class="vexa-ref-header">
+        <span class="vexa-ref-tag">VEXA • QUIZ</span>
+        <div class="vexa-ref-timer" id="vexa-ref-timer">00:22</div>
+      </div>
+      <div class="vexa-ref-card">
+        <div class="vexa-ref-meta">
+          <span class="vexa-ref-cat" id="vexa-ref-cat"></span>
+          <span class="vexa-ref-pts" id="vexa-ref-pts">100</span>
+        </div>
+        <h2 class="vexa-ref-pergunta" id="vexa-ref-pergunta"></h2>
+        <div class="vexa-ref-grid" id="vexa-ref-grid"></div>
+      </div>
+      <div class="vexa-ref-footer">
+        <button type="button" class="vexa-ref-next" id="vexa-ref-next">Próxima pergunta</button>
+      </div>
+    `;
+
+    const timerOrig = document.getElementById('timer-txt');
+    const secaoOrig = timerOrig ? timerOrig.closest('section') : null;
+    if (secaoOrig && secaoOrig.parentNode) {
+      secaoOrig.parentNode.insertBefore(wrap, secaoOrig.nextSibling);
+      secaoOrig.style.display = 'none';
+    } else {
+      main.appendChild(wrap);
+    }
+
+    document.getElementById('vexa-ref-next').addEventListener('click', () => {
+      idxTeste = (idxTeste + 1) % PERGUNTAS_TESTE.length;
+      renderPergunta(PERGUNTAS_TESTE[idxTeste]);
+    });
+
+    renderPergunta(PERGUNTAS_TESTE[0]);
+  }
+
+  function renderPergunta(p) {
+    const cat = document.getElementById('vexa-ref-cat');
+    const pts = document.getElementById('vexa-ref-pts');
+    const perg = document.getElementById('vexa-ref-pergunta');
+    const grid = document.getElementById('vexa-ref-grid');
+    if (!cat || !perg || !grid) return;
+
+    cat.textContent = p.categoria;
+    if (pts) pts.textContent = String(p.pontos ?? 100);
+    perg.textContent = p.pergunta;
+
+    // Ordem no grid com grid-auto-flow: column -> A/C esquerda, B/D direita
+    grid.innerHTML = p.opcoes.map((o) => `
+      <div class="vexa-ref-opt">
+        <div class="vexa-ref-opt-left">
+          <span class="vexa-ref-letra">${o.letra}</span>
+          <span class="vexa-ref-txt">${o.texto}</span>
+        </div>
+        <span class="vexa-ref-pct">${o.pct ?? '0%'}</span>
+      </div>
+    `).join('');
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', montarHUD);
+  } else {
+    montarHUD();
+
+  function esconderAntigo() {
+    document.querySelectorAll('.pergunta-box, .opcoes, #timer-txt').forEach((el) => {
+      if (el.id === 'vexa-cam-btn-flutuante') return;
+      const sec = el.closest('section');
+      if (sec && sec.id !== 'vexa-quiz-ref-wrap') {
+        sec.style.setProperty('display', 'none', 'important');
+      }
+      el.style.setProperty('display', 'none', 'important');
+    });
+  }
+  esconderAntigo();
+  setTimeout(esconderAntigo, 300);
+  setTimeout(esconderAntigo, 1200);
+
+  }
+})();
+</script>
+<video id="vexa-overlay-video" autoplay loop muted playsinline preload="auto" src="/jogo/quiz/fundo-canal.webm" style="position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;z-index:2;pointer-events:none;"></video>
+
+<style id="vexa-nova-cam-style">
+  #vexa-nova-cam {
+    position: fixed !important;
+    top: var(--vexa-cam-top, 120px) !important;
+    left: 50% !important;
+    width: var(--vexa-cam-w, 320px) !important;
+    height: var(--vexa-cam-h, 180px) !important;
+    max-width: calc(100vw - 24px) !important;
+    box-sizing: border-box !important;
+    transform: translate(calc(-50% - 1px), -41px) scale(1) !important;
+    transform-origin: top center !important;
+    z-index: 1 !important;
+    overflow: hidden !important;
+  }
+  #vexa-nova-cam.ativa {}
+  #vexa-nova-cam video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 42%;
+    transform: scaleX(-1);
+  }
+</style>
+<script id="vexa-nova-cam-js">
+(function () {
+  if (window.__vexaNovaCam) return;
+
+  const wrap = document.createElement('div');
+  wrap.id = 'vexa-nova-cam';
+  const video = document.createElement('video');
+  video.id = 'vexa-nova-cam-video';
+  video.autoplay = true;
+  video.playsInline = true;
+  video.muted = true;
+  wrap.appendChild(video);
+
+  let stream = null;
+  let calOffset = { x: -1, y: -41, scale: 1 };
+
+  function renderTransform() {
+    const s = Number(calOffset.scale || 1).toFixed(2);
+    // [VEXA-LOCK] wrap.style.setProperty('transform-origin', 'top center', 'important');
+    // [VEXA-LOCK] wrap.style.setProperty('transform', `translate(calc(-50% + ${calOffset.x}px), ${calOffset.y}px) scale(${s})`, 'important');
+  }
+
+  let erroEl = null;
+    function mostrarErro(msg) {
+      wrap.classList.add('ativa');
+      if (!erroEl) {
+        erroEl = document.createElement('div');
+        erroEl.style.cssText = 'position:absolute;inset:8px;display:flex;align-items:center;justify-content:center;text-align:center;color:#f8fafc;background:rgba(2,6,23,0.82);font:700 12px/1.3 system-ui,sans-serif;padding:8px;border-radius:6px;';
+        wrap.appendChild(erroEl);
+      }
+      erroEl.textContent = msg;
+    }
+    function limparErro() {
+      if (erroEl) { erroEl.remove(); erroEl = null; }
+    }
+    async function ligar() {
+      if (stream) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        mostrarErro('Sem acesso à câmera neste navegador');
+        return;
+      }
+      mostrarErro('Abrindo câmera...');
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+      } catch (e1) {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user' },
+          audio: false
+        });
+      }
+      limparErro();
+      video.srcObject = stream;
+      wrap.classList.add('ativa');
+      renderTransform();
+      sincronizarBotoes(true);
+    }
+
+  function desligar() {
+    if (stream) {
+      stream.getTracks().forEach((t) => t.stop());
+      stream = null;
+    }
+    video.srcObject = null;
+    wrap.classList.remove('ativa');
+    sincronizarBotoes(false);
+  }
+
+  function sincronizarBotoes(ligada) {
+    document.querySelectorAll('button, [role="button"], a, .vexa-menu-item, .menu-item').forEach((el) => {
+      if (el.id === 'vexa-cam-btn-flutuante') return;
+      const id = (el.id || '').toLowerCase();
+      const txt = (el.textContent || '').trim().toLowerCase();
+      if (id.includes('cam') || txt === 'câmera' || txt === 'camera' || txt === 'ligar câmera' || txt === 'desligar câmera') {
+        el.textContent = ligada ? 'Desligar câmera' : 'Câmera';
+      }
+    });
+  }
+
+  async function alternar() {
+    if (stream) desligar();
+    else {
+      try { await ligar(); } catch (e) { console.error('[VEXA-NOVA-CAM]', e); mostrarErro('Erro: ' + (e.name || e.message || 'câmera')); }
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('button, [role="button"], a, .vexa-menu-item, .menu-item');
+    if (!btn) return;
+    if (btn.closest('#vexa-cal-pad') || btn.id === 'vexa-cal-toggle') return;
+    const id = (btn.id || '').toLowerCase();
+    const txt = (btn.textContent || '').trim().toLowerCase();
+    if (id.includes('cam') || txt.includes('câmera') || txt.includes('camera')) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+      alternar();
+    }
+  }, true);
+
+  // Integração limpa com o calibrador existente (se houver)
+  window.__vexaNovaCam = {
+    el: wrap,
+    ligar,
+    desligar,
+    alternar,
+    setCal(cfg) {
+      if (!cfg) return;
+      calOffset = {
+        x: Number(cfg.x || 0),
+        y: Number(cfg.y || 0),
+        scale: Number(cfg.scale || 1)
+      };
+      renderTransform();
+    }
+  };
+
+  function montar() {
+    if (!document.getElementById('vexa-nova-cam')) {
+      document.body.appendChild(wrap);
+    }
+    renderTransform();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', montar, { once: true });
+  } else {
+    montar();
+  }
+})();
+</script>
+<style id="vexa-cam-btn-flutuante-style">
+  #vexa-cam-btn-flutuante {
+    position: fixed !important;
+    top: auto !important;
+    left: auto !important;
+    right: 10px !important;
+    bottom: max(10px, env(safe-area-inset-bottom)) !important;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    z-index: 2147483640;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.45);
+    background: rgba(9, 14, 26, 0.65);
+    color: rgba(248, 250, 252, 0.85);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(4px);
+    cursor: pointer;
+    touch-action: manipulation;
+    font-size: 0 !important;
+    line-height: 0 !important;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  #vexa-cam-btn-flutuante svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  #vexa-cam-btn-flutuante.on {
+    border-color: rgba(34, 197, 94, 0.95);
+    background: rgba(22, 163, 74, 0.88);
+    color: #dcfce7;
+    box-shadow: 0 0 12px rgba(34, 197, 94, 0.45);
+  }
+</style>
+<script id="vexa-cam-btn-flutuante-js">
+(function () {
+  const SVG_CAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
+
+  function garantirBotao() {
+    let btn = document.getElementById('vexa-cam-btn-flutuante');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'vexa-cam-btn-flutuante';
+      btn.type = 'button';
+      document.body.appendChild(btn);
+      btn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const cam = window.__vexaNovaCam;
+        if (!cam) return;
+        try {
+          await cam.alternar();
+        } catch (err) {}
+        setTimeout(atualizarEstado, 120);
+      }, true);
+    }
+    if (!btn.querySelector('svg')) btn.innerHTML = SVG_CAM;
+    return btn;
+  }
+
+  function atualizarEstado() {
+    const btn = garantirBotao();
+    const cam = window.__vexaNovaCam;
+    const vid = cam && cam.el ? cam.el.querySelector('video') : document.getElementById('vexa-nova-cam-video');
+    const ativa = Boolean(
+      (cam && cam.el && cam.el.classList.contains('ativa')) ||
+      (vid && vid.srcObject && vid.srcObject.getVideoTracks && vid.srcObject.getVideoTracks().some((t) => t.readyState === 'live'))
+    );
+    btn.classList.toggle('on', ativa);
+    Array.from(btn.childNodes).forEach((node) => {
+      if (node.nodeType === Node.TEXT_NODE) node.remove();
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => { atualizarEstado(); setInterval(atualizarEstado, 800); }, { once: true });
+  } else {
+    atualizarEstado();
+    setInterval(atualizarEstado, 800);
+  }
+})();
+</script>
+<script id="vexa-contador-quiz-js">
+(function () {
+  const DURACAO_RODADA = 30;
+  const TEMPO_PLACAR_MS = 4000;
+  const TEMPO_CONTAGEM_FINAL_S = 5;
+
+  const ESCADA_MILHAO = [
+    { etapa: 1, label: 'R$ 1 mil' },
+    { etapa: 2, label: 'R$ 5 mil' },
+    { etapa: 3, label: 'R$ 15 mil' },
+    { etapa: 4, label: 'R$ 50 mil' },
+    { etapa: 5, label: 'R$ 100 mil' },
+    { etapa: 6, label: 'R$ 250 mil' },
+    { etapa: 7, label: 'R$ 500 mil' },
+    { etapa: 8, label: 'R$ 1 MILHÃO' }
+  ];
+
+  let restante = DURACAO_RODADA;
+  let etapaAtual = 1;
+  let travado = false;
+  let fase = 'jogo'; // 'jogo' | 'placar' | 'espera'
+  let esperaRestante = TEMPO_CONTAGEM_FINAL_S;
+  let timerPlacar = null;
+  let timerEspera = null;
+
+  function formatar(seg) {
+    const s = Math.max(0, Math.floor(seg));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+  }
+
+  function acharAncora() {
+    const candidatos = [
+      document.querySelector('#vexa-quiz-ref-wrap'),
+      document.querySelector('.quiz-card, .pergunta-box, #pergunta-box, main, .container')
+    ].filter(Boolean);
+    for (const root of candidatos) {
+      const txt = (root.textContent || '');
+      if (txt.includes('CINEMA') || txt.includes('VOTAÇÃO') || txt.includes('Em qual anime')) {
+        return root;
+      }
+    }
+    return document.body;
+  }
+
+  function garantirContador() {
+    let el = document.getElementById('vexa-contador-quiz');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'vexa-contador-quiz';
+      el.textContent = formatar(restante);
+    }
+    if (el.parentElement !== document.body) {
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function garantirOverlayPlacar() {
+    let ov = document.getElementById('vexa-placar-milhao-overlay');
+    if (ov) return ov;
+    ov = document.createElement('div');
+    ov.id = 'vexa-placar-milhao-overlay';
+    ov.innerHTML = `
+      <div id="vexa-placar-milhao-card">
+        <div id="vexa-placar-milhao-topo">
+          <span id="vexa-placar-milhao-tag">VEXA • SHOW DO MILHÃO</span>
+          <span id="vexa-placar-milhao-resposta" style="font-size:12px;font-weight:800;color:#4ade80;"></span>
+        </div>
+        <div id="vexa-placar-milhao-valor">R$ 1 mil</div>
+        <div id="vexa-placar-milhao-lista"></div>
+        <div id="vexa-placar-milhao-rodape">
+          <span>Placar da rodada</span>
+          <span id="vexa-placar-milhao-status">Fechando em 4s...</span>
+        </div>
+      </div>
+    `;
+    ov.addEventListener('click', () => {
+      if (fase === 'placar') fecharPlacarEIniciarEspera();
+    });
+    document.body.appendChild(ov);
+    return ov;
+  }
+
+  function revelarResposta() {
+    document.querySelectorAll('.vexa-resposta-certa').forEach((n) => n.classList.remove('vexa-resposta-certa'));
+    const correta =
+      document.querySelector('[data-correta="true"], .correta, .correct, .is-correct') ||
+      Array.from(document.querySelectorAll('button, .opcao, .alternativa, [role="button"]')).find((el) =>
+        /demon slayer/i.test(el.textContent || '') && (el.textContent || '').length < 80
+      );
+    if (correta) correta.classList.add('vexa-resposta-certa');
+    return correta ? (correta.textContent || '').replace(/0%/g, '').trim() : 'Resposta revelada';
+  }
+
+  function renderOverlayPlacar(textoResposta, segRestante) {
+    const ov = garantirOverlayPlacar();
+    const degrauInfo = ESCADA_MILHAO[Math.min(etapaAtual - 1, ESCADA_MILHAO.length - 1)];
+    const valEl = document.getElementById('vexa-placar-milhao-valor');
+    const respEl = document.getElementById('vexa-placar-milhao-resposta');
+    const listaEl = document.getElementById('vexa-placar-milhao-lista');
+    const stEl = document.getElementById('vexa-placar-milhao-status');
+
+    if (valEl) valEl.textContent = degrauInfo.label;
+    if (respEl) respEl.textContent = 'Certa: ' + textoResposta.slice(0, 26);
+    if (stEl) stEl.textContent = 'Próxima etapa em ' + Math.max(1, segRestante) + 's';
+
+    if (listaEl) {
+      listaEl.innerHTML = ESCADA_MILHAO.slice().reverse().map((item) => {
+        const cls = item.etapa === etapaAtual ? 'atual' : (item.etapa < etapaAtual ? 'batido' : '');
+        return `<div class="vexa-degrau ${cls}"><span>#${item.etapa}</span><span>${item.label}</span></div>`;
+      }).join('');
+    }
+    ov.classList.add('aberto');
+  }
+
+  function limparTimersPos() {
+    if (timerPlacar) { clearTimeout(timerPlacar); timerPlacar = null; }
+    if (timerEspera) { clearInterval(timerEspera); timerEspera = null; }
+    const ov = document.getElementById('vexa-placar-milhao-overlay');
+    if (ov) ov.classList.remove('aberto');
+  }
+
+  function dispararProximaRodada() {
+    const botoes = Array.from(document.querySelectorAll('button, a, [role="button"]'));
+    const alvo =
+      document.querySelector('#btn-proxima, #proxima-pergunta, [data-acao="proxima"]') ||
+      botoes.find((el) => {
+        const t = (el.textContent || '').trim().toLowerCase();
+        return t.includes('próxima pergunta') || t.includes('proxima pergunta') || t.includes('próxima rodada');
+      });
+    if (alvo) alvo.click();
+    else if (typeof window.proximaPergunta === 'function') window.proximaPergunta();
+  }
+
+  function renderContador() {
+    const el = garantirContador();
+    el.classList.remove('travado', 'alerta', 'fase-pos');
+
+    if (travado) {
+      el.textContent = formatar(restante);
+      el.classList.add('travado');
+      return;
+    }
+    if (fase === 'jogo') {
+      el.textContent = formatar(restante);
+      if (restante <= 5 && restante > 0) el.classList.add('alerta');
+    } else if (fase === 'placar') {
+      el.textContent = 'PLACAR';
+      el.classList.add('fase-pos');
+    } else {
+      el.textContent = '00:0' + Math.max(0, esperaRestante);
+      el.classList.add('fase-pos');
+    }
+  }
+
+  function fecharPlacarEIniciarEspera() {
+    if (timerPlacar) { clearTimeout(timerPlacar); timerPlacar = null; }
+    const ov = document.getElementById('vexa-placar-milhao-overlay');
+    if (ov) ov.classList.remove('aberto');
+
+    fase = 'espera';
+    esperaRestante = TEMPO_CONTAGEM_FINAL_S;
+    renderContador();
+
+    if (timerEspera) clearInterval(timerEspera);
+    timerEspera = setInterval(() => {
+      if (travado) return;
+      esperaRestante -= 1;
+      renderContador();
+      if (esperaRestante <= 0) {
+        clearInterval(timerEspera);
+        timerEspera = null;
+        etapaAtual = etapaAtual >= ESCADA_MILHAO.length ? 1 : etapaAtual + 1;
+        restante = DURACAO_RODADA;
+        fase = 'jogo';
+        renderContador();
+        dispararProximaRodada();
+      }
+    }, 1000);
+  }
+
+  function aoEncerrarPartida() {
+    if (fase !== 'jogo' || travado) return;
+    fase = 'placar';
+    const textoResposta = revelarResposta();
+    let segPlacar = Math.ceil(TEMPO_PLACAR_MS / 1000);
+    renderContador();
+    renderOverlayPlacar(textoResposta, segPlacar);
+
+    const tickPlacar = setInterval(() => {
+      if (fase !== 'placar') { clearInterval(tickPlacar); return; }
+      segPlacar -= 1;
+      renderOverlayPlacar(textoResposta, Math.max(1, segPlacar));
+    }, 1000);
+
+    timerPlacar = setTimeout(() => {
+      clearInterval(tickPlacar);
+      fecharPlacarEIniciarEspera();
+    }, TEMPO_PLACAR_MS);
+  }
+
+  window.__vexaContadorQuiz = {
+    resetar(seg = DURACAO_RODADA) {
+      limparTimersPos();
+      fase = 'jogo';
+      restante = Number(seg) || DURACAO_RODADA;
+      travado = false;
+      renderContador();
+    },
+    alternarTrava() {
+      travado = !travado;
+      if (travado) limparTimersPos();
+      renderContador();
+      return travado;
+    },
+    setEtapa(n) {
+      etapaAtual = Math.max(1, Math.min(ESCADA_MILHAO.length, Number(n) || 1));
+      renderContador();
+    },
+    getEstado() {
+      return { restante, fase, etapaAtual, travado };
+    }
+  };
+
+  document.addEventListener('click', (e) => {
+    const alvo = e.target && e.target.closest ? e.target.closest('button, a, [role="button"]') : null;
+    if (!alvo) return;
+    const t = (alvo.textContent || '').toLowerCase();
+    if (t.includes('próxima pergunta') || t.includes('proxima pergunta') || t.includes('próxima rodada')) {
+      window.__vexaContadorQuiz.resetar(DURACAO_RODADA);
+    }
+  }, true);
+
+  function iniciar() {
+    renderContador();
+    setInterval(() => {
+      if (travado || fase !== 'jogo') return;
+      if (restante > 0) {
+        restante -= 1;
+        renderContador();
+      }
+      if (restante <= 0) {
+        aoEncerrarPartida();
+      }
+    }, 1000);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', iniciar, { once: true });
+  } else {
+    iniciar();
+  }
+})();
+</script>
+<style id="vexa-contador-quiz-style">
+  #vexa-contador-quiz {
+    position: fixed !important;
+    top: 26.0vh !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: translateX(-50%) !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 146px;
+    padding: 8px 26px;
+    margin: 0 !important;
+    border-radius: 999px;
+    border: 2.5px solid #38bdf8;
+    background: linear-gradient(180deg, rgba(12, 34, 66, 0.96), rgba(5, 14, 29, 0.98));
+    color: #f8fafc;
+    font: 900 24px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: 0.08em;
+    box-shadow:
+      0 0 22px rgba(56, 189, 248, 0.52),
+      0 0 6px rgba(125, 211, 252, 0.65),
+      inset 0 0 14px rgba(56, 189, 248, 0.25);
+    text-shadow: 0 0 12px rgba(125, 211, 252, 0.45);
+    user-select: none;
+    pointer-events: none;
+    z-index: 2147483500 !important;
+    transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+  }
+  #vexa-contador-quiz.travado {
+    border-color: #fbbf24;
+    color: #fef08a;
+    box-shadow: 0 0 18px rgba(251, 191, 36, 0.45), inset 0 0 10px rgba(251, 191, 36, 0.2);
+  }
+  #vexa-contador-quiz.alerta {
+    border-color: #f87171;
+    color: #fecaca;
+    transform: translateX(-50%) scale(1.04) !important;
+    box-shadow: 0 0 24px rgba(248, 113, 113, 0.65), inset 0 0 12px rgba(248, 113, 113, 0.28);
+  }
+  #vexa-contador-quiz.fase-pos {
+    border-color: #22c55e;
+    color: #dcfce7;
+    box-shadow: 0 0 22px rgba(34, 197, 94, 0.55), inset 0 0 12px rgba(34, 197, 94, 0.24);
+  }
+  .vexa-resposta-certa {
+    outline: 2px solid #22c55e !important;
+    background: rgba(22, 163, 74, 0.28) !important;
+    box-shadow: 0 0 16px rgba(34, 197, 94, 0.45) !important;
+  }
+  #vexa-placar-milhao-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483600;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(2, 6, 23, 0.82);
+    backdrop-filter: blur(6px);
+  }
+  #vexa-placar-milhao-overlay.aberto {
+    display: flex;
+  }
+  #vexa-placar-milhao-card {
+    width: min(92vw, 390px);
+    border-radius: 20px;
+    border: 2px solid rgba(56, 189, 248, 0.85);
+    background: linear-gradient(180deg, #0b1933 0%, #050c1a 100%);
+    box-shadow: 0 0 36px rgba(56, 189, 248, 0.35);
+    padding: 18px;
+    color: #f8fafc;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  #vexa-placar-milhao-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  #vexa-placar-milhao-tag {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #38bdf8;
+  }
+  #vexa-placar-milhao-valor {
+    font-size: 24px;
+    font-weight: 900;
+    color: #4ade80;
+    text-shadow: 0 0 14px rgba(74, 222, 128, 0.45);
+    margin: 4px 0 12px;
+  }
+  #vexa-placar-milhao-lista {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .vexa-degrau {
+    padding: 6px 9px;
+    border-radius: 9px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: rgba(15, 23, 42, 0.72);
+    font-size: 12px;
+    font-weight: 700;
+    color: #94a3b8;
+    display: flex;
+    justify-content: space-between;
+  }
+  .vexa-degrau.atual {
+    border-color: #4ade80;
+    background: rgba(22, 163, 74, 0.26);
+    color: #dcfce7;
+    box-shadow: 0 0 12px rgba(34, 197, 94, 0.35);
+  }
+  .vexa-degrau.batido {
+    border-color: rgba(56, 189, 248, 0.45);
+    color: #e0f2fe;
+  }
+  #vexa-placar-milhao-rodape {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #cbd5e1;
+  }
+</style>
+
+<style id="vexa-hud-quiz-ref-style">
+  #vexa-quiz-ref-wrap {
+    display: block !important;
+    position: relative !important;
+    left: 50% !important;
+    right: auto !important;
+    transform-origin: top center !important;
+    transform: translate(calc(-50% - 10px), 75px) scale(1.14, 1) !important;
+    width: 100vw !important;
+    max-width: none !important;
+    min-width: 100vw !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    box-sizing: border-box !important;
+    z-index: 25 !important;
+  }
+  #vexa-quiz-ref-wrap .pergunta-box,
+  .pergunta-box {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 100% !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    box-sizing: border-box !important;
+  }
+  #vexa-quiz-ref-wrap .pergunta,
+  .pergunta,
+  #vexa-quiz-ref-wrap .opcao,
+  .opcao {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+</style>
+<style id="vexa-fundo-tag-fix">
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: 100vw !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+    background-color: #050811 !important;
+    background-image: none !important;
+    overscroll-behavior: none !important;
+  }
+  body::before, body::after, html::before, html::after {
+    content: none !important;
+    display: none !important;
+  }
+  #vexa-quiz-ref-wrap {
+    overflow: visible !important;
+    max-height: calc(100dvh - 70px) !important;
+  }
+  .vexa-ref-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    position: relative !important;
+    z-index: 120 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  .vexa-ref-tag,
+  #vexa-tag-flutuante {
+    display: inline-flex !important;
+    align-items: center !important;
+    position: relative !important;
+    z-index: 130 !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    background: rgba(15, 23, 42, 0.96) !important;
+    color: #38bdf8 !important;
+    border: 1px solid rgba(56, 189, 248, 0.65) !important;
+    border-radius: 999px !important;
+    padding: 4px 12px !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.06em !important;
+  }
+</style>
+<script id="vexa-fundo-tag-js">
+(function () {
+  function garantirTagVisivel() {
+    const wrap = document.getElementById('vexa-quiz-ref-wrap');
+    if (!wrap) return;
+    let header = wrap.querySelector('.vexa-ref-header');
+    if (!header) {
+      header = document.createElement('div');
+      header.className = 'vexa-ref-header';
+      wrap.insertBefore(header, wrap.firstChild);
+    }
+    let tag = header.querySelector('.vexa-ref-tag');
+    if (!tag) {
+      tag = document.createElement('span');
+      tag.className = 'vexa-ref-tag';
+      tag.id = 'vexa-tag-flutuante';
+      tag.textContent = 'VEXA • QUIZ';
+      header.prepend(tag);
+    }
+    // Esconde caixas/linhas residuais com texto solto "Pular"/"ular" fora do card principal
+    wrap.querySelectorAll('div, span, p').forEach((el) => {
+      if (el.closest('.vexa-ref-card, .vexa-ref-header, #vexa-cal-pad, #vexa-cal-toggle')) return;
+      const t = (el.textContent || '').trim();
+      if ((t === 'Pular' || t === 'ular') && el.children.length === 0) {
+        el.style.setProperty('display', 'none', 'important');
+      }
+    });
+  }
+  window.addEventListener('DOMContentLoaded', garantirTagVisivel);
+  setInterval(garantirTagVisivel, 1000);
+})();
+</script>
+<style id="vexa-premio-css">
+  #vexa-ref-pts,
+  .vexa-ref-pts {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+  }
+  #vexa-premio-hud {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    position: relative !important;
+    z-index: 97 !important;
+    padding: 5px 12px !important;
+    border-radius: 999px !important;
+    background: linear-gradient(180deg, rgba(15, 29, 56, 0.96), rgba(8, 16, 33, 0.96)) !important;
+    border: 1px solid rgba(56, 189, 248, 0.55) !important;
+    box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.22), 0 6px 18px rgba(2, 132, 199, 0.22) !important;
+    color: #f8fafc !important;
+    font-weight: 800 !important;
+    font-size: 12px !important;
+    letter-spacing: 0.04em !important;
+    white-space: nowrap !important;
+    pointer-events: none !important;
+  }
+  #vexa-premio-hud .vexa-premio-lbl {
+    color: #7dd3fc !important;
+    font-size: 10px !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.08em !important;
+  }
+  #vexa-premio-hud .vexa-premio-val {
+    color: #fde047 !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+</style>
+<script id="vexa-premio-js">
+(function () {
+  const KEY_PREMIO = 'vexa_quiz_premio_atual_v1';
+  const ESCADA_PADRAO = [
+    'R$ 1 mil', 'R$ 2 mil', 'R$ 5 mil', 'R$ 10 mil', 'R$ 25 mil',
+    'R$ 50 mil', 'R$ 100 mil', 'R$ 250 mil', 'R$ 500 mil', 'R$ 1 milhão'
+  ];
+
+  function formatarPremio(v) {
+    if (v === null || v === undefined) return null;
+    if (typeof v === 'number' && Number.isFinite(v)) {
+      if (v >= 1000000) return 'R$ ' + (v / 1000000).toFixed(v % 1000000 === 0 ? 0 : 1).replace('.', ',') + ' milhão';
+      if (v >= 1000) return 'R$ ' + Math.round(v / 1000) + ' mil';
+      return 'R$ ' + v;
+    }
+    const s = String(v).replace(/\s+/g, ' ').trim();
+    if (!s) return null;
+    if (/milh/i.test(s) || /mil/i.test(s) || s.includes('R$')) return s;
+    const num = Number(s.replace(/[^0-9.,]/g, '').replace(',', '.'));
+    if (Number.isFinite(num) && num > 0) return formatarPremio(num);
+    return null;
+  }
+
+  function garantirBadge() {
+    let badge = document.getElementById('vexa-premio-hud');
+    const header = document.querySelector('.vexa-ref-header') || document.querySelector('.vexa-ref-meta');
+    if (!badge) {
+      badge = document.createElement('div');
+      badge.id = 'vexa-premio-hud';
+      badge.innerHTML = '<span class="vexa-premio-lbl">PRÊMIO</span><span class="vexa-premio-val">R$ 0</span>';
+    }
+    if (header && badge.parentElement !== header) {
+      header.appendChild(badge);
+    }
+    const salvo = localStorage.getItem(KEY_PREMIO);
+    if (salvo) setarTexto(salvo);
+    return badge;
+  }
+
+  function setarTexto(textoFormatado) {
+    const badge = garantirBadge();
+    const valEl = badge.querySelector('.vexa-premio-val');
+    if (valEl && textoFormatado) {
+      valEl.textContent = textoFormatado;
+      try { localStorage.setItem(KEY_PREMIO, textoFormatado); } catch (e) {}
+    }
+  }
+
+  window.__vexaSetPremio = function (valor) {
+    const fmt = formatarPremio(valor) || String(valor || 'R$ 0');
+    setarTexto(fmt);
+  };
+
+  function sincronizarOverlay() {
+    // Procura overlays/elementos visiveis que revelem o valor em mil/milhao
+    const candidatos = document.querySelectorAll('[id*="premio"], [id*="valor"], [id*="revel"], [class*="premio"], [class*="overlay"], [class*="milhao"]');
+    for (const el of candidatos) {
+      if (el.id === 'vexa-premio-hud' || el.closest('#vexa-cal-pad, #vexa-cal-toggle')) continue;
+      const st = getComputedStyle(el);
+      const visivel = st.display !== 'none' && st.visibility !== 'hidden' && Number(st.opacity) > 0.05;
+      if (!visivel) continue;
+      const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      const match = txt.match(/R\$\s*[0-9.,]+\s*(?:mil(?:h[aã]o|h[õo]es)?)/i) || txt.match(/\b(?:100|200|300|500|1)\s*mil\b/i);
+      if (match) {
+        setarTexto(formatarPremio(match[0]));
+        return;
+      }
+    }
+
+    // Fallback: se existir estado global conhecido de premio/acerto
+    const g = window.__VEXA_QUIZ_STATE__ || window.quizState || null;
+    if (g && typeof g.acertos === 'number' && g.acertos > 0) {
+      const idx = Math.min(ESCADA_PADRAO.length - 1, g.acertos - 1);
+      setarTexto(ESCADA_PADRAO[idx]);
+    }
+  }
+
+  window.addEventListener('message', (ev) => {
+    const d = ev && ev.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.premio !== undefined) window.__vexaSetPremio(d.premio);
+    if (d.valorPremio !== undefined) window.__vexaSetPremio(d.valorPremio);
+  });
+
+  const obs = new MutationObserver(() => sincronizarOverlay());
+  obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+
+  window.addEventListener('DOMContentLoaded', () => {
+    garantirBadge();
+    sincronizarOverlay();
+  });
+  setInterval(sincronizarOverlay, 1000);
+})();
+</script>
+<style id="vexa-menu-ajudas-css">
+  #vexa-hamburguer-wrap {
+    position: fixed !important;
+    z-index: 9998 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-end !important;
+    gap: 6px !important;
+    pointer-events: none !important;
+  }
+  #vexa-hamburguer-btn {
+    pointer-events: auto !important;
+    width: 44px !important;
+    height: 40px !important;
+    border-radius: 10px !important;
+    border: 1px solid rgba(56, 189, 248, 0.65) !important;
+    background: rgba(8, 16, 33, 0.96) !important;
+    color: #e0f2fe !important;
+    font-size: 19px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    box-shadow: 0 6px 18px rgba(2, 132, 199, 0.25) !important;
+  }
+  #vexa-hamburguer-lista {
+    pointer-events: auto !important;
+    display: none;
+    flex-direction: column !important;
+    min-width: 185px !important;
+    border-radius: 12px !important;
+    overflow: hidden !important;
+    border: 1px solid rgba(56, 189, 248, 0.5) !important;
+    background: rgba(7, 14, 28, 0.98) !important;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55) !important;
+  }
+  #vexa-hamburguer-lista.aberto {
+    display: flex !important;
+  }
+  .vexa-ajuda-item {
+    all: unset !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    padding: 10px 14px !important;
+    color: #f8fafc !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
+  }
+  .vexa-ajuda-item:last-child {
+    border-bottom: none !important;
+  }
+  .vexa-ajuda-item:active,
+  .vexa-ajuda-item.ativo {
+    background: rgba(2, 132, 199, 0.32) !important;
+    color: #7dd3fc !important;
+  }
+  .vexa-ajuda-tag {
+    font-size: 10px !important;
+    color: #fde047 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.06em !important;
+  }
+  .vexa-opcao-riscada {
+    opacity: 0.38 !important;
+    text-decoration: line-through !important;
+    filter: grayscale(0.75) !important;
+    pointer-events: none !important;
+  }
+  .vexa-opcao-certa {
+    outline: 2px solid #22c55e !important;
+    background: rgba(22, 163, 74, 0.24) !important;
+  }
+</style>
+<script id="vexa-menu-ajudas-js">
+(function () {
+  let timerTravado = false;
+  let segundosCongelados = null;
+  let offsetPausaMs = 0;
+  let inicioPausaMs = 0;
+  let corte5050Atual = null;
+  let perguntaAssinatura5050 = '';
+
+  // Intercepta Date.now de forma segura para compensar tempo pausado em timers baseados em timestamp
+  const _DateNow = Date.now.bind(Date);
+  Date.now = function () {
+    const agora = _DateNow();
+    if (timerTravado && inicioPausaMs) {
+      return inicioPausaMs - offsetPausaMs;
+    }
+    return agora - offsetPausaMs;
+  };
+
+  function acharBotaoCamera() {
+    const candidatos = Array.from(document.querySelectorAll('button, [role="button"]'));
+    for (const el of candidatos) {
+      if (el.closest('#vexa-hamburguer-wrap, #vexa-cal-pad')) continue;
+      if (el.id === 'vexa-cal-toggle') continue;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      const txt = (el.textContent || '').toLowerCase();
+      const aria = (el.getAttribute('aria-label') || '').toLowerCase();
+      const title = (el.getAttribute('title') || '').toLowerCase();
+      const htmlEl = (el.innerHTML || '').toLowerCase();
+      if (
+        txt.includes('cam') || aria.includes('cam') || title.includes('cam') ||
+        aria.includes('camera') || title.includes('camera') ||
+        htmlEl.includes('video') || htmlEl.includes('camera') ||
+        (r.right > window.innerWidth - 90 && r.bottom > window.innerHeight - 130 && r.width <= 90 && r.height <= 90)
+      ) {
+        return el;
+      }
+    }
+    return null;
+  }
+
+  function posicionarAcimaDaCamera(wrap) {
+    const camBtn = acharBotaoCamera();
+    if (camBtn) {
+      const r = camBtn.getBoundingClientRect();
+      wrap.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + 'px';
+      wrap.style.bottom = Math.max(8, Math.round(window.innerHeight - r.top + 8)) + 'px';
+      wrap.style.left = 'auto';
+      wrap.style.top = 'auto';
+    } else {
+      wrap.style.right = '12px';
+      wrap.style.bottom = '74px';
+      wrap.style.left = 'auto';
+      wrap.style.top = 'auto';
+    }
+  }
+
+  function obterOpcoes() {
+    const gridRef = Array.from(document.querySelectorAll('#vexa-ref-grid .vexa-ref-opt'));
+    if (gridRef.length >= 2) return gridRef;
+    return Array.from(document.querySelectorAll('.opcoes .opcao'));
+  }
+
+  function assinaturaPerguntaAtual() {
+    const perg = (document.getElementById('vexa-ref-pergunta')?.textContent || document.getElementById('perg-txt')?.textContent || '').trim();
+    const letras = obterOpcoes().map((el) => (el.querySelector('.vexa-ref-letra, .letra')?.textContent || el.textContent || '').trim().slice(0, 1)).join('|');
+    return perg + '::' + letras;
+  }
+
+  function descobrirIndiceCorreta(opts) {
+    // 1) Atributos explícitos no DOM
+    for (let i = 0; i < opts.length; i++) {
+      const el = opts[i];
+      if (el.dataset.correta === 'true' || el.dataset.correct === 'true' || el.classList.contains('correta') || el.classList.contains('certa')) {
+        return i;
+      }
+    }
+    // 2) Busca no estado global / PERGUNTAS_TESTE pelo texto da pergunta
+    const pergTxt = (document.getElementById('vexa-ref-pergunta')?.textContent || '').trim();
+    const fontes = [window.PERGUNTAS_TESTE, window.PERGUNTAS, window.__QUIZ_PERGUNTAS__].filter(Array.isArray);
+    for (const lista of fontes) {
+      const item = lista.find((q) => q && typeof q.pergunta === 'string' && pergTxt.includes(q.pergunta.trim().slice(0, 24)));
+      if (item) {
+        const resp = String(item.correta ?? item.resposta ?? item.certa ?? '').trim().toUpperCase();
+        if (resp) {
+          const idxLetra = opts.findIndex((el) => {
+            const l = (el.querySelector('.vexa-ref-letra')?.textContent || '').trim().toUpperCase();
+            const t = (el.querySelector('.vexa-ref-txt')?.textContent || '').trim().toUpperCase();
+            return l === resp || t === resp;
+          });
+          if (idxLetra !== -1) return idxLetra;
+        }
+      }
+    }
+    return -1;
+  }
+
+  function limparMarcacoesPergunta() {
+    obterOpcoes().forEach((el) => el.classList.remove('vexa-opcao-riscada', 'vexa-opcao-certa'));
+    corte5050Atual = null;
+    perguntaAssinatura5050 = '';
+  }
+
+  function aplicar5050(forcarNovoSorteio) {
+    const opts = obterOpcoes();
+    if (opts.length < 3) return;
+
+    const sig = assinaturaPerguntaAtual();
+    if (forcarNovoSorteio || !corte5050Atual || perguntaAssinatura5050 !== sig) {
+      const idxCerta = descobrirIndiceCorreta(opts);
+      const candidatosErrados = opts
+        .map((_, i) => i)
+        .filter((i) => i !== idxCerta);
+
+      // Se nao achou gabarito explicito, escolhe 2 indices aleatorios garantindo sobrar pelo menos 2
+      const pool = candidatosErrados.length >= 2 ? candidatosErrados : opts.map((_, i) => i);
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      // Garante exatamente 2 erradas (e nunca a certa quando idxCerta >= 0)
+      corte5050Atual = pool.slice(0, 2);
+      if (idxCerta !== -1 && corte5050Atual.includes(idxCerta)) {
+        const reserva = opts.map((_, i) => i).filter((i) => i !== idxCerta && !corte5050Atual.includes(i));
+        corte5050Atual = corte5050Atual.filter((i) => i !== idxCerta);
+        if (reserva.length) corte5050Atual.push(reserva[0]);
+      }
+      perguntaAssinatura5050 = sig;
+    }
+
+    opts.forEach((el, i) => {
+      el.classList.remove('vexa-opcao-certa');
+      el.classList.toggle('vexa-opcao-riscada', corte5050Atual.includes(i));
+    });
+  }
+
+  function parseSegundos(texto) {
+    const s = String(texto || '').trim();
+    const m = s.match(/(\d{1,2})\s*:\s*(\d{2})/);
+    if (m) return Number(m[1]) * 60 + Number(m[2]);
+    const n = Number(s.replace(/\D+/g, ''));
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function formatarMMSS(seg) {
+    const total = Math.max(0, Math.floor(seg));
+    const mm = String(Math.floor(total / 60)).padStart(2, '0');
+    const ss = String(total % 60).padStart(2, '0');
+    return `${mm}:${ss}`;
+  }
+
+  function setarTextoTimers(texto) {
+    ['vexa-contador-quiz', 'vexa-ref-timer', 'timer-txt'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const alvo = el.querySelector('.tempo, span') || el;
+      if (alvo && alvo.children.length === 0) {
+        alvo.textContent = texto;
+      }
+    });
+  }
+
+    function alternarTravarTimer(btn) {
+    const btnMenu = btn || document.querySelector('.vexa-ajuda-item[data-acao="travar"]');
+    const api = window.__vexaContadorQuiz;
+    const fnAlternar = api && (typeof api.alternarTrava === 'function' ? api.alternarTrava : api.alternar);
+    if (typeof fnAlternar === 'function') {
+      const agoraTravado = Boolean(fnAlternar.call(api));
+      timerTravado = agoraTravado;
+      window.__VEXA_TIMER_PAUSADO__ = agoraTravado;
+      if (btnMenu) btnMenu.classList.toggle('ativo', agoraTravado);
+      return;
+    }
+
+    if (!timerTravado) {
+      const refEl = document.getElementById('vexa-contador-quiz') || document.getElementById('vexa-ref-timer') || document.getElementById('timer-txt');
+      segundosCongelados = parseSegundos(refEl ? refEl.textContent : '');
+      inicioPausaMs = _DateNow();
+      timerTravado = true;
+      window.__VEXA_TIMER_PAUSADO__ = true;
+      if (btnMenu) btnMenu.classList.add('ativo');
+      if (segundosCongelados !== null) setarTextoTimers(formatarMMSS(segundosCongelados));
+    } else {
+      if (inicioPausaMs) {
+        offsetPausaMs += Math.max(0, _DateNow() - inicioPausaMs);
+        inicioPausaMs = 0;
+      }
+      timerTravado = false;
+      window.__VEXA_TIMER_PAUSADO__ = false;
+      if (btnMenu) btnMenu.classList.remove('ativo');
+      if (segundosCongelados !== null) {
+        setarTextoTimers(formatarMMSS(segundosCongelados));
+        segundosCongelados = null;
+      }
+    }
+  }
+
+  function revelarResposta() {
+    const opts = obterOpcoes();
+    if (!opts.length) return;
+    const idxCerta = descobrirIndiceCorreta(opts);
+    const alvo = idxCerta !== -1 ? opts[idxCerta] : opts.find((el) => !el.classList.contains('vexa-opcao-riscada')) || opts[0];
+    opts.forEach((el) => el.classList.remove('vexa-opcao-certa'));
+    if (alvo) {
+      alvo.classList.remove('vexa-opcao-riscada');
+      alvo.classList.add('vexa-opcao-certa');
+    }
+  }
+
+  function pularPergunta() {
+    limparMarcacoesPergunta();
+    if (timerTravado) alternarTravarTimer(null);
+    offsetPausaMs = 0;
+    inicioPausaMs = 0;
+    const btnNext = document.getElementById('vexa-ref-next');
+    if (btnNext) {
+      btnNext.click();
+      return;
+    }
+    const btnPular = Array.from(document.querySelectorAll('button')).find((b) =>
+      (b.textContent || '').toLowerCase().includes('pular')
+    );
+    if (btnPular) btnPular.click();
+  }
+
+  function executarAjuda(acao, btnRef) {
+    const k = String(acao || '').toLowerCase().trim();
+    if (k === '5050' || k === '50/50') aplicar5050(true);
+    else if (k === 'travar' || k === 'freeze' || k === 'timer') alternarTravarTimer(btnRef);
+    else if (k === 'revelar' || k === 'reveal') revelarResposta();
+    else if (k === 'pular' || k === 'skip') pularPergunta();
+  }
+
+  window.__vexaAjuda = (acao) => executarAjuda(acao, null);
+  window.addEventListener('vexa:ajuda', (ev) => {
+    const acao = ev && ev.detail && (ev.detail.acao || ev.detail.tipo);
+    if (acao) executarAjuda(acao, null);
+  });
+
+  function montarMenu() {
+    if (document.getElementById('vexa-hamburguer-wrap')) return;
+
+    const wrap = document.createElement('div');
+    wrap.id = 'vexa-hamburguer-wrap';
+
+    const lista = document.createElement('div');
+    lista.id = 'vexa-hamburguer-lista';
+
+    const itens = [
+      ['5050', '50/50', 'Risca 2'],
+      ['travar', 'Travar', 'Pause'],
+      ['revelar', 'Revelar', 'Gabarito'],
+      ['pular', 'Pular', 'Próxima']
+    ];
+
+    itens.forEach(([acao, rotulo, dica]) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'vexa-ajuda-item';
+      btn.dataset.acao = acao;
+      btn.innerHTML = `<span>${rotulo}</span><span class="vexa-ajuda-tag">${dica}</span>`;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        executarAjuda(acao, btn);
+        if (acao !== 'travar') lista.classList.remove('aberto');
+      });
+      lista.appendChild(btn);
+    });
+
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.id = 'vexa-hamburguer-btn';
+    toggle.setAttribute('aria-label', 'Menu de ajudas');
+    toggle.textContent = '☰';
+    toggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      posicionarAcimaDaCamera(wrap);
+      lista.classList.toggle('aberto');
+    });
+
+    document.addEventListener('click', () => lista.classList.remove('aberto'));
+
+    wrap.appendChild(lista);
+    wrap.appendChild(toggle);
+    document.documentElement.appendChild(wrap);
+
+    posicionarAcimaDaCamera(wrap);
+    window.addEventListener('resize', () => posicionarAcimaDaCamera(wrap));
+    setInterval(() => {
+      posicionarAcimaDaCamera(wrap);
+      if (timerTravado && segundosCongelados !== null) {
+        setarTextoTimers(formatarMMSS(segundosCongelados));
+      }
+      if (corte5050Atual && perguntaAssinatura5050 === assinaturaPerguntaAtual()) {
+        aplicar5050(false);
+      }
+    }, 800);
+  }
+
+  window.addEventListener('DOMContentLoaded', montarMenu);
+  setTimeout(montarMenu, 400);
+})();
+</script>
+<style id="vexa-cam-fumaca-css">
+  #vexa-nova-cam,
+  #vexa-cam-moldura {
+    
+    overflow: hidden !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  #vexa-nova-cam video,
+  #vexa-nova-cam canvas,
+  #vexa-nova-cam img,
+  #vexa-cam-moldura video,
+  #vexa-cam-moldura canvas,
+  #vexa-cam-moldura img {
+    border-radius: 0 !important;
+  }
+
+  #vexa-nova-cam::before,
+  #vexa-nova-cam::after,
+  #vexa-cam-moldura::before,
+  #vexa-cam-moldura::after {
+    content: "" !important;
+    position: absolute !important;
+    pointer-events: none !important;
+    border-radius: 0 !important;
+    -webkit-mask: none !important;
+    mask: none !important;
+  }
+
+  /* Quase nula: colada no 0% da borda, morre em ~3-4% */
+  #vexa-nova-cam::before,
+  #vexa-cam-moldura::before {
+    inset: 0 !important;
+    z-index: 1 !important;
+    background:
+      linear-gradient(to bottom, rgba(56, 189, 248, 0.24) 0%, transparent 4%),
+      linear-gradient(to top,    rgba(14, 165, 233, 0.24) 0%, transparent 4%),
+      linear-gradient(to right,  rgba(56, 189, 248, 0.22) 0%, transparent 3.5%),
+      linear-gradient(to left,   rgba(14, 165, 233, 0.22) 0%, transparent 3.5%) !important;
+    filter: blur(1.5px) !important;
+    opacity: 0.32 !important;
+    animation: vexaFumacaQuaseNula 6s ease-in-out infinite alternate !important;
+  }
+
+  /* Micro-contorno quadrado bem discreto */
+  #vexa-nova-cam::after,
+  #vexa-cam-moldura::after {
+    inset: 0 !important;
+    z-index: 1 !important;
+    border: 1px solid rgba(125, 211, 252, 0.22) !important;
+    box-shadow: inset 0 0 2px rgba(56, 189, 248, 0.14) !important;
+  }
+
+  @keyframes vexaFumacaQuaseNula {
+    0% { opacity: 0.22; }
+    100% { opacity: 0.36; }
+  }
+</style>
+<style id="vexa-barra-presentes-css">
+  #vexa-barra-presentes {
+    position: fixed !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    bottom: 142px !important;
+    width: min(92vw, 430px) !important;
+    height: 46px !important;
+    padding: 4px 10px !important;
+    border-radius: 10px !important;
+    background: rgba(7, 14, 28, 0.92) !important;
+    border: 1px solid rgba(56, 189, 248, 0.45) !important;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    z-index: 9995 !important;
+    pointer-events: auto !important;
+  }
+  .vexa-gift-slot {
+    all: unset !important;
+    flex: 1 1 0 !important;
+    height: 100% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    border-radius: 7px !important;
+    cursor: pointer !important;
+    color: #e2e8f0 !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.03em !important;
+    background: rgba(15, 23, 42, 0.65) !important;
+    border: 1px solid rgba(148, 163, 184, 0.18) !important;
+    transition: transform 0.12s ease, border-color 0.12s ease !important;
+  }
+  .vexa-gift-slot:active,
+  .vexa-gift-slot.disparado {
+    transform: scale(0.96) !important;
+    border-color: #38bdf8 !important;
+    background: rgba(2, 132, 199, 0.28) !important;
+  }
+  .vexa-gift-slot img {
+    width: 28px !important;
+    height: 28px !important;
+    object-fit: contain !important;
+    display: block !important;
+    pointer-events: none !important;
+  }
+  .vexa-gift-lbl {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+</style>
+<script id="vexa-barra-presentes-js">
+(function () {
+  const GIFTS = [
+    { gift: 'rose', label: 'Travar',  acao: 'travar',  src: '/jogo/quiz/assets/gifts_limpos/rosa.png' },
+    { gift: 'dino', label: '50/50',   acao: '5050',    src: '/jogo/quiz/assets/gifts_limpos/minidino.png' },
+    { gift: 'gg',   label: 'Revelar', acao: 'revelar', src: '/jogo/quiz/assets/gifts_limpos/gg.png' },
+    { gift: 'hat',  label: 'Pular',   acao: 'pular',   src: '/jogo/quiz/assets/gifts_limpos/chapeu.png' }
+  ];
+
+  const COOLDOWN_MS = 1800;
+  const ultimoDisparo = {};
+
+  function dispararPresente(giftKey, acao, slotEl) {
+    const agora = Date.now();
+    if (ultimoDisparo[acao] && agora - ultimoDisparo[acao] < COOLDOWN_MS) return;
+    ultimoDisparo[acao] = agora;
+
+    if (slotEl) {
+      slotEl.classList.add('disparado');
+      setTimeout(() => slotEl.classList.remove('disparado'), 350);
+    }
+
+    if (typeof window.__vexaAjuda === 'function') {
+      window.__vexaAjuda(acao);
+    } else {
+      window.dispatchEvent(new CustomEvent('vexa:ajuda', { detail: { acao, gift: giftKey } }));
+    }
+  }
+
+  // Gancho pronto para o listener do TikTok/TikFinity no futuro
+  window.__vexaPresente = function (nomePresente) {
+    const k = String(nomePresente || '').toLowerCase().trim();
+    const mapa = {
+      rosa: 'rose', rose: 'rose',
+      minidino: 'dino', dino: 'dino', 'mini dino': 'dino',
+      gg: 'gg',
+      chapeu: 'hat', chapéu: 'hat', chapel: 'hat', hat: 'hat'
+    };
+    const chave = mapa[k] || k;
+    const item = GIFTS.find((g) => g.gift === chave);
+    if (!item) return;
+    const slot = document.querySelector(`.vexa-gift-slot[data-gift="${item.gift}"]`);
+    dispararPresente(item.gift, item.acao, slot);
+  };
+
+  function montarBarra() {
+    if (document.getElementById('vexa-barra-presentes')) return;
+
+    const barra = document.createElement('div');
+    barra.id = 'vexa-barra-presentes';
+    barra.setAttribute('aria-label', 'Barra de presentes do quiz');
+
+    GIFTS.forEach((g) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'vexa-gift-slot';
+      btn.dataset.gift = g.gift;
+      btn.dataset.acao = g.acao;
+
+      const img = document.createElement('img');
+      img.src = g.src;
+      img.alt = g.label;
+      img.loading = 'eager';
+      img.onerror = () => { img.style.display = 'none'; };
+
+      const lbl = document.createElement('span');
+      lbl.className = 'vexa-gift-lbl';
+      lbl.textContent = g.label;
+
+      btn.appendChild(img);
+      btn.appendChild(lbl);
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        dispararPresente(g.gift, g.acao, btn);
+      });
+      barra.appendChild(btn);
+    });
+
+    document.documentElement.appendChild(barra);
+  }
+
+  window.addEventListener('DOMContentLoaded', montarBarra);
+  setTimeout(montarBarra, 350);
+})();
+</script>
+<style id="vexa-banner-cam-off-css">
+  #vexa-cam-banner-off {
+    position: fixed !important;
+    left: 50% !important;
+    top: var(--vexa-cam-top, 120px) !important;
+    transform: translateX(-50%) !important;
+    width: var(--vexa-cam-w, 320px) !important;
+    height: var(--vexa-cam-h, 180px) !important;
+    object-fit: cover !important;
+    z-index: 1 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transition: opacity 0.2s ease !important;
+    background: #050b16 !important;
+  }
+  body.vexa-cam-desligada #vexa-cam-banner-off {
+    opacity: 1 !important;
+  }
+</style>
+<script id="vexa-banner-cam-off-js">
+(function () {
+  const SRC = '/jogo/quiz/assets/banner.mp4';
+
+  function garantirVideo() {
+    let vid = document.getElementById('vexa-cam-banner-off');
+    if (!vid) {
+      vid = document.createElement('video');
+      vid.id = 'vexa-cam-banner-off';
+      vid.src = SRC;
+      vid.muted = true;
+      vid.loop = true;
+      vid.playsInline = true;
+      vid.preload = 'metadata';
+      vid.setAttribute('playsinline', '');
+      vid.setAttribute('webkit-playsinline', '');
+      document.body.appendChild(vid);
+    }
+    return vid;
+  }
+
+  function camEstaAtiva() {
+    const cam = window.__vexaNovaCam;
+    const wrap = document.getElementById('vexa-nova-cam');
+    const video = document.getElementById('vexa-nova-cam-video');
+    const ativaWrap = Boolean((cam && cam.el && cam.el.classList.contains('ativa')) || (wrap && wrap.classList.contains('ativa')));
+    const ativaTrack = Boolean(video && video.srcObject && video.srcObject.getVideoTracks &&
+      video.srcObject.getVideoTracks().some((t) => t.readyState === 'live' && t.enabled));
+    return ativaWrap || ativaTrack;
+  }
+
+  function sincronizar() {
+    const vid = garantirVideo();
+    const ativa = camEstaAtiva();
+    document.body.classList.toggle('vexa-cam-desligada', !ativa);
+
+    if (ativa) {
+      if (!vid.paused) vid.pause();
+    } else if (vid.paused) {
+      vid.play().catch(() => {});
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => { garantirVideo(); sincronizar(); }, { once: true });
+  } else {
+    garantirVideo();
+    sincronizar();
+  }
+  setInterval(sincronizar, 700);
+})();
+</script>
+<script id="vexa-tiktok-sse-bridge">
+(function () {
+  if (window.__vexaTikTokBridgeAtivo) return;
+  window.__vexaTikTokBridgeAtivo = true;
+
+  const MAPA = [
+    { chave: 'rosa',     termos: ['rosa', 'rose'] },
+    { chave: 'minidino', termos: ['mini dino', 'minidino', 'dino', 'dinosaur'] },
+    { chave: 'chapeu',   termos: ['chapeu e bigode', 'chapeu', 'bigode', 'hat', 'cap'] },
+    { chave: 'gg',       termos: ['gg'] }
+  ];
+
+  function normalizar(txt) {
+    return String(txt || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9 ]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function resolverPresente(ev) {
+    const nome = normalizar(ev && (ev.giftName || ev.gift_name || ev.name || ev.presente));
+    if (!nome) return null;
+    for (const item of MAPA) {
+      if (item.termos.some((t) => nome === t || nome.includes(t))) {
+        return item.chave;
+      }
+    }
+    return null;
+  }
+
+  function disparar(chave, ev) {
+    if (typeof window.__vexaPresente === 'function') {
+      window.__vexaPresente(chave, ev);
+      return;
+    }
+    const slot = document.querySelector(`#vexa-barra-presentes [data-presente="${chave}"]`);
+    if (slot) slot.click();
+  }
+
+  function lidarEvento(ev) {
+    if (!ev || typeof ev !== 'object') return;
+    const tipo = normalizar(ev.type || ev.event);
+    if (tipo !== 'gift' && tipo !== 'presente') return;
+
+    if (ev.repeatEnd === false && (Number(ev.repeatCount) || 1) > 1) return;
+
+    const chave = resolverPresente(ev);
+    if (chave) disparar(chave, ev);
+  }
+
+  const bases = [
+    window.location.origin,
+    'http://127.0.0.1:3000',
+    'http://localhost:3000'
+  ].filter((v, i, a) => v && a.indexOf(v) === i);
+
+  let es = null;
+  let idxBase = 0;
+  let reconTimer = null;
+
+  function conectar() {
+    if (es) {
+      try { es.close(); } catch (_) {}
+      es = null;
+    }
+    const url = `${bases[idxBase].replace(/\/$/, '')}/api/stream`;
+    try {
+      es = new EventSource(url);
+    } catch (_) {
+      agendarReconexao();
+      return;
+    }
+
+    es.onmessage = (msg) => {
+      if (!msg || !msg.data) return;
+      try {
+        lidarEvento(JSON.parse(msg.data));
+      } catch (_) {}
+    };
+
+    es.addEventListener('gift', (msg) => {
+      if (!msg || !msg.data) return;
+      try {
+        const d = JSON.parse(msg.data);
+        d.type = d.type || 'gift';
+        lidarEvento(d);
+      } catch (_) {}
+    });
+
+    es.onerror = () => {
+      try { es.close(); } catch (_) {}
+      es = null;
+      idxBase = (idxBase + 1) % bases.length;
+      agendarReconexao();
+    };
+  }
+
+  function agendarReconexao() {
+    if (reconTimer) return;
+    reconTimer = setTimeout(() => {
+      reconTimer = null;
+      conectar();
+    }, 3000);
+  }
+
+  window.__vexaSimularPresenteTikTok = (giftName, repeatEnd = true) =>
+    lidarEvento({ type: 'gift', giftName, repeatCount: 1, repeatEnd });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', conectar, { once: true });
+  } else {
+    conectar();
+  }
+})();
+</script>
+<style id="vexa-fs-oficial-css">
+  #btn-fullscreen.vexa-fs-cantinho {
+    position: fixed !important;
+    top: auto !important;
+    left: auto !important;
+    right: 94px !important;
+    bottom: max(10px, env(safe-area-inset-bottom)) !important;
+    width: 34px !important;
+    height: 34px !important;
+    padding: 0 !important;
+    border-radius: 999px !important;
+    border: 1px solid rgba(148, 163, 184, 0.45) !important;
+    background: rgba(9, 14, 26, 0.68) !important;
+    color: rgba(248, 250, 252, 0.88) !important;
+    font-size: 14px !important;
+    line-height: 1 !important;
+    font-weight: 800 !important;
+    z-index: 2147483640 !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    backdrop-filter: blur(4px) !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
+    touch-action: manipulation !important;
+  }
+  #btn-fullscreen.vexa-fs-cantinho.on {
+    border-color: rgba(56, 189, 248, 0.95) !important;
+    background: rgba(2, 132, 199, 0.88) !important;
+    color: #f0f9ff !important;
+  }
+  html.vexa-pseudo-fs,
+  html.vexa-pseudo-fs body {
+    width: 100vw !important;
+    height: 100vh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+</style>
+<script id="vexa-fs-oficial-js">
+(function () {
+  if (window.__vexaFsOficialAtivo) return;
+  window.__vexaFsOficialAtivo = true;
+
+  function entrarFullscreenSeguro() {
+    const alvo = document.documentElement;
+    if (!document.fullscreenElement && alvo.requestFullscreen) {
+      alvo.requestFullscreen().catch(() => {
+        alvo.classList.add('vexa-pseudo-fs');
+        atualizarBotaoFullscreen();
+      });
+    } else if (!document.webkitFullscreenElement && alvo.webkitRequestFullscreen) {
+      try { alvo.webkitRequestFullscreen(); } catch (_) {
+        alvo.classList.add('vexa-pseudo-fs');
+        atualizarBotaoFullscreen();
+      }
+    } else {
+      alvo.classList.add('vexa-pseudo-fs');
+      atualizarBotaoFullscreen();
+    }
+  }
+
+  function sairFullscreenSeguro() {
+    document.documentElement.classList.remove('vexa-pseudo-fs');
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+      try { document.webkitExitFullscreen(); } catch (_) {}
+    }
+  }
+
+  function atualizarBotaoFullscreen() {
+    const btn = document.getElementById('btn-fullscreen');
+    if (!btn) return;
+    const ativo = Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.documentElement.classList.contains('vexa-pseudo-fs')
+    );
+    btn.classList.toggle('on', ativo);
+    btn.textContent = ativo ? '🗗' : '⛶';
+    btn.title = ativo ? 'Sair da tela cheia' : 'Tela cheia';
+  }
+
+  function alternarTelaCheiaJogo() {
+    const alvo = document.documentElement;
+    const ativo = Boolean(
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      alvo.classList.contains('vexa-pseudo-fs')
+    );
+    if (ativo) {
+      sairFullscreenSeguro();
+    } else {
+      entrarFullscreenSeguro();
+    }
+    setTimeout(atualizarBotaoFullscreen, 120);
+  }
+
+  window.entrarFullscreenSeguro = entrarFullscreenSeguro;
+  window.sairFullscreenSeguro = sairFullscreenSeguro;
+  window.atualizarBotaoFullscreen = atualizarBotaoFullscreen;
+  window.alternarTelaCheiaJogo = alternarTelaCheiaJogo;
+
+  function garantirBotao() {
+    let btn = document.getElementById('btn-fullscreen');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'btn-fullscreen';
+      btn.type = 'button';
+      btn.setAttribute('onclick', 'alternarTelaCheiaJogo()');
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        alternarTelaCheiaJogo();
+      }, true);
+      document.body.appendChild(btn);
+    }
+    btn.classList.add('vexa-fs-cantinho');
+    atualizarBotaoFullscreen();
+  }
+
+  document.addEventListener('fullscreenchange', atualizarBotaoFullscreen);
+  document.addEventListener('webkitfullscreenchange', atualizarBotaoFullscreen);
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', garantirBotao, { once: true });
+  } else {
+    garantirBotao();
+  }
+})();
+</script>
+<script id="vexa-trava-unica-js">
+(function () {
+  if (window.__vexaTravaUnica) return;
+  window.__vexaTravaUnica = true;
+
+  // Garante 'chapeu e bigode' no mapa de presentes sem recriar barra
+  const origPresente = window.__vexaPresente;
+  if (typeof origPresente === 'function' && !origPresente.__vexaBigode) {
+    const wrapped = function (nome) {
+      const limpo = String(nome || '').toLowerCase().replace(/\s+e\s+bigode/g, '').trim();
+      return origPresente.call(this, limpo);
+    };
+    wrapped.__vexaBigode = true;
+    window.__vexaPresente = wrapped;
+  }
+
+  let anchorBottom = null;
+
+  function capturarAncora() {
+    if (anchorBottom !== null) return;
+    const barra = document.getElementById('vexa-barra-presentes');
+    if (!barra) return;
+    const b = parseFloat(getComputedStyle(barra).bottom);
+    if (!Number.isNaN(b) && b > 0 && b < window.innerHeight) {
+      anchorBottom = b;
+    }
+  }
+
+  function sincronizarLayout() {
+    capturarAncora();
+    // barra controlada por vexa-cal-js
+
+    // banner controlado por vexa-cal-js
+
+    if (typeof window.atualizarBotaoFullscreen === 'function') {
+      window.atualizarBotaoFullscreen();
+    }
+  }
+
+  function pulsar() {
+    sincronizarLayout();
+    requestAnimationFrame(sincronizarLayout);
+    setTimeout(sincronizarLayout, 180);
+    setTimeout(sincronizarLayout, 500);
+  }
+
+  ['fullscreenchange', 'webkitfullscreenchange', 'resize', 'orientationchange'].forEach((ev) => {
+    document.addEventListener(ev, pulsar);
+    window.addEventListener(ev, pulsar);
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', pulsar);
+  }
+
+  window.__vexaResetAncora = function () {
+    anchorBottom = null;
+    pulsar();
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(pulsar, 250), { once: true });
+  } else {
+    setTimeout(pulsar, 250);
+  }
+})();
+</script>
+<script id="vexa-ajuste-regressao-js">
+(function () {
+  if (window.__vexaAjusteRegressao) return;
+  window.__vexaAjusteRegressao = true;
+
+  function corrigir() {
+    const refTimer = document.getElementById('vexa-ref-timer');
+    if (refTimer) refTimer.style.setProperty('display', 'none', 'important');
+
+    const refNext = document.getElementById('vexa-ref-next');
+    if (refNext) refNext.style.setProperty('display', 'none', 'important');
+
+    // barra controlada por vexa-cal-js
+  }
+
+  function pulso() {
+    corrigir();
+    requestAnimationFrame(corrigir);
+    setTimeout(corrigir, 200);
+    setTimeout(corrigir, 600);
+  }
+
+  ['DOMContentLoaded', 'load', 'resize', 'orientationchange', 'fullscreenchange', 'webkitfullscreenchange'].forEach((ev) => {
+    const target = (ev === 'DOMContentLoaded' || ev === 'fullscreenchange' || ev === 'webkitfullscreenchange') ? document : window;
+    target.addEventListener(ev, pulso);
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', pulso);
+  }
+  setTimeout(pulso, 300);
+})();
+</script>
+
+<script id="vexa-cal-fs-once-js">
+(function () {
+  if (window.__vexaCalFsOnce) return;
+  window.__vexaCalFsOnce = true;
+  let t = null;
+  function sync() {
+    clearTimeout(t);
+    t = setTimeout(() => {
+      if (typeof window.atualizarBotaoFullscreen === 'function') {
+        try { window.atualizarBotaoFullscreen(); } catch (_) {}
+      }
+    }, 140);
+  }
+  ['fullscreenchange', 'webkitfullscreenchange', 'orientationchange'].forEach((ev) => {
+    document.addEventListener(ev, sync);
+    window.addEventListener(ev, sync);
+  });
+})();
+</script>
+
+<style id="vexa-banner-safe-frame">
+  #vexa-cam-banner-off,
+  body.vexa-cam-desligada #vexa-cam-banner-off {
+    position: fixed !important;
+    left: 50% !important;
+    top: var(--vexa-cam-top, 120px) !important;
+    width: min(calc(100vw - 24px), var(--vexa-cam-w, 392px)) !important;
+    height: auto !important;
+    max-width: calc(100vw - 24px) !important;
+    max-height: 32vh !important;
+    aspect-ratio: 16 / 9 !important;
+    object-fit: contain !important;
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+    transform: translateX(-50%) !important;
+    z-index: 1 !important;
+  }
+  #vexa-cam-banner-off::before,
+  #vexa-cam-banner-off::after,
+  body.vexa-cam-desligada #vexa-cam-banner-off::before,
+  body.vexa-cam-desligada #vexa-cam-banner-off::after {
+    display: none !important;
+    content: none !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  #vexa-cam-banner-off img,
+  #vexa-cam-banner-off video,
+  #vexa-cam-banner-off canvas {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: contain !important;
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    display: block !important;
+  }
+  #vexa-barra-presentes {
+    max-width: calc(100vw - 16px) !important;
+    box-sizing: border-box !important;
+  }
+</style>
+
+<style id="vexa-final-lock">
+  /* Camadas base */
+  #vexa-cam-banner-off,
+  body.vexa-cam-desligada #vexa-cam-banner-off {
+    z-index: 1 !important;
+    top: calc(var(--vexa-cam-top, 120px) + 24px) !important;
+  }
+  #vexa-nova-cam,
+  #vexa-cam-moldura,
+  body.vexa-cam-ligada #vexa-nova-cam,
+  body #vexa-nova-cam {
+    z-index: 1 !important;
+    overflow: hidden !important;
+    border-radius: 10px !important;
+    background:
+      radial-gradient(ellipse at 50% 45%, rgba(14, 165, 233, 0.22) 0%, rgba(9, 25, 48, 0.88) 58%, rgba(4, 7, 15, 0.98) 100%),
+      linear-gradient(180deg, #071324 0%, #050914 100%) !important;
+    box-shadow:
+      inset 0 0 28px rgba(56, 189, 248, 0.22),
+      inset 0 0 6px rgba(2, 6, 23, 0.9) !important;
+  }
+  #vexa-nova-cam video,
+  #vexa-cam-moldura video,
+  #vexa-nova-cam canvas,
+  #vexa-cam-moldura canvas {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: 50% 35% !important;
+    transform: scale(0.76) !important;
+    transform-origin: 50% 35% !important;
+    border-radius: 8px !important;
+  }
+
+  /* Gerado pelo calibrador VEXA (sintaxe corrigida) */
+  #vexa-quiz-ref-wrap { transform-origin: top center !important; transform: translate(-198px, 123px) scale(1.05) !important; }
+  body #vexa-nova-cam, #vexa-nova-cam { position: relative !important; z-index: 1 !important; transform-origin: top center !important; transform: translate(0px, -83px) scale(1.05) !important; }
+  #vexa-contador-quiz, #timer-txt { transform-origin: top center !important; transform: translate(0px, 12px) scale(0.8) !important; }
+  .vexa-ref-tag { transform-origin: top center !important; transform: translate(-30px, 7px) scale(0.95) !important; }
+  #vexa-ref-cat, .vexa-ref-cat, #cat-txt, .categoria { transform-origin: top center !important; transform: translate(6px, 33px) scale(1) !important; }
+  #vexa-ref-pergunta, .vexa-ref-pergunta, #perg-txt, .pergunta { transform-origin: top center !important; transform: translate(-3px, 15px) scale(0.95) !important; }
+  .vexa-ref-card, .pergunta-box { padding-top: 0px; }
+  #vexa-premio-hud { transform-origin: top center !important; transform: translate(-6px, 9px) scale(1) !important; }
+</style>
+</body>
+<style id="vexa-cal-style">
+  html #vexa-cal-toggle,
+  body #vexa-cal-toggle {
+    position: fixed !important;
+    left: 8px !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: 0 !important;
+    margin: 0 !important;
+    transform: none !important;
+    padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 2147483647 !important;
+    background: rgba(9, 18, 36, 0.98) !important;
+    border: 1px solid rgba(56, 189, 248, 0.85) !important;
+    border-bottom: 0 !important;
+    border-radius: 10px 10px 0 0 !important;
+    color: #e0f2fe !important;
+    font-family: system-ui, sans-serif !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    cursor: pointer !important;
+    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.8) !important;
+  }
+
+  html #vexa-cal-pad,
+  body #vexa-cal-pad {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: auto !important;
+    bottom: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    margin: 0 !important;
+    transform: none !important;
+    padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 2147483646 !important;
+    background: rgba(5, 10, 20, 0.99) !important;
+    border-top: 1px solid rgba(56, 189, 248, 0.85) !important;
+    color: #e2e8f0 !important;
+    font-family: system-ui, sans-serif !important;
+    font-size: 10px !important;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.9) !important;
+    user-select: none !important;
+    box-sizing: border-box !important;
+  }
+  html #vexa-cal-pad:not(.open),
+  body #vexa-cal-pad:not(.open) { display: none !important; }
+  html #vexa-cal-pad.open,
+  body #vexa-cal-pad.open { display: block !important; }
+  #vexa-cal-pad .vexa-cal-top,
+  #vexa-cal-pad .vexa-cal-bot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    width: 100%;
+  }
+  #vexa-cal-pad .vexa-cal-bot { margin-top: 4px; }
+  #vexa-cal-pad .row { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; }
+  #vexa-cal-pad button {
+    background: rgba(30, 58, 95, 0.96);
+    border: 1px solid rgba(148, 163, 184, 0.4);
+    color: #f8fafc;
+    border-radius: 7px;
+    padding: 4px 7px;
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 30px;
+    touch-action: manipulation;
+  }
+  #vexa-cal-pad button.active {
+    border-color: #38bdf8;
+    background: rgba(2, 132, 199, 0.78);
+  }
+  #vexa-cal-readout { color: #7dd3fc; font-weight: 700; white-space: nowrap; }
+  body.vexa-cal-open { padding-bottom: 84px !important; }
+</style>
+<script id="vexa-cal-js">
+(function () {
+  ['vexa-cal-pad', 'vexa-cal-toggle'].forEach((id) => {
+    document.querySelectorAll('#' + id).forEach((el) => el.remove());
+  });
+
+  function getCamEl() { return document.getElementById('vexa-nova-cam'); }
+
+  function getTimerEl() {
+    return document.getElementById('vexa-contador-quiz') || document.getElementById('timer-txt');
+  }
+  function getTagEl() {
+    const direto = document.querySelector('.vexa-ref-tag');
+    if (direto) return direto;
+    const badges = document.querySelectorAll('.badge, span, div');
+    for (const el of badges) {
+      if (el.closest('#vexa-cal-pad, #vexa-cal-toggle, #vexa-contador-quiz')) continue;
+      if (el.children.length > 1) continue;
+      const t = (el.textContent || '').replace(/\s+/g, ' ').trim().toUpperCase();
+      if (t === 'VEXA • QUIZ' || t === 'VEXA QUIZ') return el;
+    }
+    return null;
+  }
+  function getTemaEl() {
+    return document.getElementById('vexa-ref-cat') || document.querySelector('.vexa-ref-cat') || document.getElementById('cat-txt') || document.querySelector('.categoria');
+  }
+  function getPerguntaEl() {
+    return document.getElementById('vexa-ref-pergunta') || document.querySelector('.vexa-ref-pergunta') || document.getElementById('perg-txt') || document.querySelector('.pergunta');
+  }
+  function getBordaEl() {
+    return document.querySelector('.vexa-ref-card') || document.querySelector('.pergunta-box') || document.getElementById('vexa-quiz-ref-wrap');
+  }
+  function getPremioEl() { return document.getElementById('vexa-premio-hud'); }
+  function getPresentesEl() { return document.getElementById('vexa-barra-presentes'); }
+  function getBannerEl() {
+    const ids = ['vexa-banner-cam-off', 'vexa-cam-banner-off', 'vexa-volto-ja', 'banner-volto-ja'];
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (el) return el;
+    }
+    const sel = document.querySelector('[class*="banner-cam"], [id*="banner-cam"], [class*="volto-ja"], [id*="volto-ja"]');
+    if (sel) return sel;
+    const nodes = Array.from(document.querySelectorAll('div, section, aside'));
+    for (const el of nodes) {
+      if (el.closest('#vexa-cal-pad, #vexa-cal-toggle, #vexa-barra-presentes')) continue;
+      const txt = (el.textContent || '').trim();
+      if (txt.includes('Volto Já') && el.offsetHeight > 40 && el.offsetHeight < 420) {
+        return el;
+      }
+    }
+    return null;
+  }
+  function getHudEl() {
+    return document.getElementById('vexa-quiz-ref-wrap');
+  }
+
+  const state = {
+    target: 'cam',
+    step: 5,
+    zoomStep: 0.05,
+    open: false,
+    hud: { x: -198, y: 55, scale: 1.05 },
+    cam: { x: -6, y: -41, scale: 1 },
+    timer: { x: 0, y: 10, scale: 0.8 },
+    tag: { x: -30, y: 9, scale: 0.95 },
+    tema: { x: 5, y: 23, scale: 1 },
+    pergunta: { x: -3, y: 5, scale: 0.95 },
+    borda: { x: 10, y: -16, scale: 1, padTop: 0, insetX: 0 },
+    premio: { x: 0, y: 0, scale: 1 },
+    presentes: { x: 0, y: 0, scale: 1 },
+    banner: { x: 0, y: 0, scale: 1 }
+  };
+
+  function currentObj() {
+    return state[state.target];
+  }
+
+  function applyOne(el, cfg, isCam) {
+    if (!el) return;
+    if (isCam && window.__vexaNovaCam) {
+      el.style.setProperty("position", "fixed", "important");
+      window.__vexaNovaCam.setCal(cfg);
+      return;
+    }
+    const s = Number(cfg.scale.toFixed(2));
+    const isFixed = getComputedStyle(el).position === 'fixed';
+    const baseTx = (el.id === 'vexa-contador-quiz' && isFixed) ? 'translateX(-50%) ' : '';
+    el.style.setProperty('transform-origin', 'top center', 'important');
+    el.style.setProperty('transform', `${baseTx}translate(${cfg.x}px, ${cfg.y}px) scale(${s})`, 'important');
+  }
+
+  function applyAll() {
+    applyOne(getHudEl(), state.hud, false);
+    applyOne(getCamEl(), state.cam, true);
+    applyOne(getTimerEl(), state.timer, false);
+    applyOne(getTagEl(), state.tag, false);
+    applyOne(getPremioEl(), state.premio, false);
+    const barEl = getPresentesEl();
+    if (barEl) {
+      const pr = state.presentes;
+      const sc = Number((pr.scale || 1).toFixed(2));
+      barEl.style.setProperty('position', 'fixed', 'important');
+      barEl.style.setProperty('left', '50%', 'important');
+      barEl.style.setProperty('transform-origin', 'center bottom', 'important');
+      barEl.style.setProperty('transform', `translate(calc(-50% + ${pr.x}px), ${pr.y}px) scale(${sc})`, 'important');
+      window.__vexaPresentesCal = { x: pr.x, y: pr.y, scale: sc };
+    }
+    const banEl = getBannerEl();
+    if (banEl) {
+      const bn = state.banner || { x: 0, y: 0, scale: 1 };
+      const bsc = Number((bn.scale || 1).toFixed(2));
+      banEl.style.setProperty('transform-origin', 'center center', 'important');
+      banEl.style.setProperty('transform', `translate(${bn.x}px, ${bn.y}px) scale(${bsc})`, 'important');
+      window.__vexaBannerCal = { x: bn.x, y: bn.y, scale: bsc };
+    }
+    if (false) {
+    }
+    const tagEl = getTagEl();
+    if (tagEl) {
+      tagEl.style.setProperty('position', 'relative', 'important');
+      // [VEXA-LOCK] tagEl.style.setProperty('z-index', '96', 'important');
+    }
+    applyOne(getTemaEl(), state.tema, false);
+    applyOne(getPerguntaEl(), state.pergunta, false);
+    const bordaEl = getBordaEl();
+    if (bordaEl) {
+      const b = state.borda;
+      bordaEl.style.setProperty('padding-top', `${Math.max(0, b.padTop)}px`, 'important');
+      bordaEl.style.setProperty('margin-left', `${b.insetX}px`, 'important');
+      bordaEl.style.setProperty('margin-right', `${b.insetX}px`, 'important');
+      if (b.x !== 0 || b.y !== 0 || b.scale !== 1) {
+        bordaEl.style.setProperty('transform-origin', 'top center', 'important');
+        bordaEl.style.setProperty('transform', `translate(${b.x}px, ${b.y}px) scale(${Number(b.scale.toFixed(2))})`, 'important');
+      }
+    }
+    const cfg = currentObj();
+    const ro = document.getElementById('vexa-cal-readout');
+    const mapaRotulos = { hud: 'HUD', cam: 'CAM', timer: 'TIMER', tag: 'TAG', tema: 'TEMA', pergunta: 'PERG', borda: 'BORDA', premio: 'PRÊMIO', presentes: 'PRESENTES', banner: 'BANNER' };
+    const alvoTxt = mapaRotulos[state.target] || 'HUD';
+    if (ro) {
+      ro.textContent = `${alvoTxt} X:${cfg.x} Y:${cfg.y} Z:${cfg.scale.toFixed(2)}x`;
+    }
+  }
+
+  function buildCSS() {
+    const h = state.hud;
+    const c = state.cam;
+    const camEl = getCamEl();
+    const camSel = camEl && camEl.id ? '#' + camEl.id : '#vexa-cam-moldura';
+    return `/* Gerado pelo calibrador VEXA */
+#vexa-quiz-ref-wrap { transform-origin: top center !important; transform: translate(-198px, 123px) scale(1.05) !important; }
+body #vexa-nova-cam, #vexa-nova-cam { position: relative !important; z-index: 1 !important; transform-origin: top center !important; transform: translate(0px, -83px) scale(1.05) !important; }
+#vexa-contador-quiz, #timer-txt { transform-origin: top center !important; transform: translate(0px, 12px) scale(0.8) !important; }
+.vexa-ref-tag { transform-origin: top center !important; transform: translate(-30px, 7px) scale(0.95) !important; }
+#vexa-ref-cat, .vexa-ref-cat, #cat-txt, .categoria { transform-origin: top center !important; transform: translate(6px, 33px) scale(1) !important; }
+#vexa-ref-pergunta, .vexa-ref-pergunta, #perg-txt, .pergunta { transform-origin: top center !important; transform: translate(-3px, 15px) scale(0.95) !important; }
+.vexa-ref-card, .pergunta-box { padding-top: 0px; }
+#vexa-premio-hud { transform-origin: top center !important; transform: translate(-6px, 9px) scale(1) !important; }px, ${state.premio.y}px) scale(${Number(state.premio.scale.toFixed(2))}) !important;
+}
+`;
+  }
+
+  function downloadCSS() {
+    const blob = new Blob([buildCSS()], { type: 'text/css;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'vexa-layout-calibrado.css';
+    document.documentElement.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.id = 'vexa-cal-toggle';
+  toggle.textContent = 'Mover HUD / Cam';
+
+  const pad = document.createElement('div');
+  pad.id = 'vexa-cal-pad';
+  pad.innerHTML = `
+    <div class="vexa-cal-top">
+      <span id="vexa-cal-readout">CAM X:0 Y:0 Z:1.00x</span>
+      <div class="row">
+        <button type="button" data-target="hud">HUD</button>
+        <button type="button" data-target="cam" class="active">Cam</button>
+        <button type="button" data-target="timer">Timer</button>
+        <button type="button" data-target="tag">VEXA Quiz</button>
+        <button type="button" data-target="tema">Tema</button>
+        <button type="button" data-target="pergunta">Pergunta</button>
+        <button type="button" data-target="borda">Borda HUD</button>
+        <button type="button" data-target="premio">Prêmio</button>
+        <button type="button" data-target="presentes">Presentes</button>
+        <button type="button" data-target="banner">Banner</button>
+      </div>
+      <div class="row">
+        <button type="button" id="vexa-cal-dl">Baixar CSS</button>
+        <button type="button" id="vexa-cal-close">Fechar</button>
+      </div>
+    </div>
+    <div class="vexa-cal-bot">
+      <div class="row">
+        <button type="button" data-step="1">1</button>
+        <button type="button" data-step="5" class="active">5</button>
+        <button type="button" data-step="15">15</button>
+      </div>
+      <div class="row">
+        <button type="button" data-dir="left">←</button>
+        <button type="button" data-dir="up">↑</button>
+        <button type="button" data-dir="down">↓</button>
+        <button type="button" data-dir="right">→</button>
+        <button type="button" data-dir="reset">0</button>
+      </div>
+      <div class="row">
+        <button type="button" data-zoom="out">-</button>
+        <button type="button" data-zoom="reset">1x</button>
+        <button type="button" data-zoom="in">+</button>
+      </div>
+    </div>
+  `;
+
+  function setOpen(nextOpen) {
+    state.open = nextOpen;
+    pad.classList.toggle('open', state.open);
+    document.body.classList.toggle('vexa-cal-open', state.open);
+    toggle.style.setProperty('display', state.open ? 'none' : 'block', 'important');
+  }
+
+  toggle.addEventListener('click', () => setOpen(true));
+  pad.querySelector('#vexa-cal-close').addEventListener('click', () => setOpen(false));
+
+  pad.querySelectorAll('[data-target]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.target = btn.dataset.target;
+      pad.querySelectorAll('[data-target]').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      applyAll();
+    });
+  });
+
+  pad.querySelectorAll('[data-step]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.step = Number(btn.dataset.step);
+      pad.querySelectorAll('[data-step]').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      applyAll();
+    });
+  });
+
+  pad.querySelectorAll('[data-dir]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cfg = currentObj();
+      const d = btn.dataset.dir;
+      if (d === 'up') cfg.y -= state.step;
+      if (d === 'down') cfg.y += state.step;
+      if (d === 'left') cfg.x -= state.step;
+      if (d === 'right') cfg.x += state.step;
+      if (state.target === 'borda') {
+        if (d === 'down') cfg.padTop += state.step;
+        if (d === 'up') cfg.padTop = Math.max(0, cfg.padTop - state.step);
+        if (d === 'left') cfg.insetX += state.step;
+        if (d === 'right') cfg.insetX = Math.max(0, cfg.insetX - state.step);
+      }
+      if (d === 'reset') { cfg.x = 0; cfg.y = 0; if (state.target === 'borda') { cfg.padTop = 12; cfg.insetX = 0; } }
+      applyAll();
+    });
+  });
+
+  pad.querySelectorAll('[data-zoom]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cfg = currentObj();
+      const z = btn.dataset.zoom;
+      if (z === 'in') cfg.scale = Math.min(1.6, cfg.scale + state.zoomStep);
+      if (z === 'out') cfg.scale = Math.max(0.55, cfg.scale - state.zoomStep);
+      if (z === 'reset') cfg.scale = 1;
+      applyAll();
+    });
+  });
+
+  pad.querySelector('#vexa-cal-dl').addEventListener('click', downloadCSS);
+
+  document.documentElement.appendChild(pad);
+  document.documentElement.appendChild(toggle);
+  try {
+    const k = 'vexa_cal_state_v2';
+    const raw = localStorage.getItem(k);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      ['hud', 'cam', 'timer', 'tag', 'tema', 'pergunta', 'borda', 'premio', 'presentes', 'banner'].forEach((prop) => {
+        if (saved[prop]) state[prop] = Object.assign({}, state[prop], saved[prop]);
+      });
+    }
+  } catch (e) {}
+
+  setOpen(false);
+  applyAll();
+
+  try {
+    const k = 'vexa_cal_state_v2';
+    const _applyAll = applyAll;
+    applyAll = function () {
+      _applyAll();
+      try {
+        localStorage.setItem(k, JSON.stringify({
+          hud: state.hud, cam: state.cam, timer: state.timer, tag: state.tag, tema: state.tema, pergunta: state.pergunta, borda: state.borda, premio: state.premio, presentes: state.presentes, banner: state.banner
+        }));
+      } catch (e) {}
+    };
+  } catch (e) {}
+
+})();
+</script>
+</html>

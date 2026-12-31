@@ -1,0 +1,4298 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Jogo de Desenho — Live Fonseca</title>
+  <script src="desenhos.js"></script>
+  <style>
+    :root {
+      --bg-dark: #070b12;
+      --card-bg: #0e1422;
+      --panel-bg: #0b101b;
+      --glass: rgba(9, 14, 26, 0.62);
+      --glass-border: rgba(226, 232, 240, 0.18);
+      --accent: #e11d48;
+      --gold: #eab308;
+      --diamond: #38bdf8;
+      --ruby: #fb7185;
+      --text-light: #f1f5f9;
+      --text-muted: #94a3b8;
+      --canvas-bg: rgba(9, 14, 26, 0.22);
+      --border: #1e293b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-light);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 8px;
+      overflow-x: hidden;
+    }
+
+    #notificacoes-container {
+      position: fixed;
+      top: 54px;
+      right: 10px;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+      max-width: calc(100vw - 20px);
+    }
+
+    .popup-notificacao {
+      background: rgba(9, 14, 26, 0.82);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 5px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      animation: popUpEntrada 0.28s ease forwards;
+    }
+
+    .popup-notificacao.tipo-share { border-color: rgba(56, 189, 248, 0.65); }
+    .popup-notificacao.tipo-follow { border-color: rgba(244, 114, 182, 0.65); }
+    .popup-notificacao.tipo-heartme { border-color: rgba(251, 146, 60, 0.75); color: #fed7aa; }
+    .popup-notificacao.saindo {
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    @keyframes popUpEntrada {
+      from { opacity: 0; transform: translateY(-8px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes podioPulsoSuave {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-6px) scale(1.045); }
+    }
+
+    @keyframes coroaBrilhoSuave {
+      0%, 100% { filter: drop-shadow(0 0 4px rgba(234, 179, 8, 0.45)); }
+      50% { filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.95)); }
+    }
+
+    @keyframes coroaMoedasFlutuar {
+      0%, 100% {
+        transform: translateX(-50%) translateY(0px) scale(1);
+        filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.75)) drop-shadow(0 0 10px rgba(244, 63, 94, 0.55));
+      }
+      50% {
+        transform: translateX(-50%) translateY(-3px) scale(1.08);
+        filter: drop-shadow(0 0 12px rgba(56, 189, 248, 1)) drop-shadow(0 0 16px rgba(250, 204, 21, 0.85));
+      }
+    }
+
+    @keyframes podioEntrada {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes livePontoPulso {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.82); }
+    }
+
+    @keyframes timerUrgente {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.7; transform: scale(1.04); }
+    }
+
+    @keyframes vitoriaPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
+    .live-container {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card-bg);
+      border-radius: 14px;
+      padding: 9px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel-bg);
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      gap: 8px;
+    }
+
+    .tema-box { min-width: 0; }
+    .tema-label { font-size: 0.58rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.8px; }
+    .tema-valor { font-size: 0.92rem; font-weight: 800; color: #fde047; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .timer-box {
+      background: rgba(225, 29, 72, 0.85);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 7px;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .timer-box.urgente { animation: timerUrgente 0.85s ease-in-out infinite; }
+
+    .stage-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      min-height: 210px;
+      background: var(--canvas-bg);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+
+    canvas { width: 100%; height: 100%; display: block; background: var(--canvas-bg); }
+
+    .overlay-mensagem {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 11, 18, 0.9);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 10px;
+      z-index: 10;
+    }
+    .overlay-mensagem.oculto { opacity: 0; pointer-events: none; }
+    .overlay-sub { font-size: 0.72rem; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.6px; }
+    .overlay-numero { font-size: 2rem; font-weight: 900; color: #fde047; }
+
+    .podio-tela {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top, rgba(234, 179, 8, 0.16), transparent 60%), linear-gradient(180deg, #0f172a 0%, #070b12 100%);
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 6px;
+      z-index: 12;
+    }
+    .podio-tela.visivel { display: flex; animation: podioEntrada 0.35s ease-out; }
+    .podio-topo { font-size: 0.66rem; font-weight: 800; text-transform: uppercase; color: #fde047; }
+    .podio-palavra-revelada { font-size: 0.66rem; color: #4ade80; font-weight: 800; text-transform: uppercase; }
+    .podio-arena { display: flex; align-items: flex-end; justify-content: center; gap: 5px; width: 100%; flex: 1; padding-top: 6px; }
+    .podio-coluna { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 0; }
+    .podio-coluna.primeiro { animation: podioPulsoSuave 2.2s ease-in-out infinite; }
+    .podio-coluna.primeiro .podio-coroa { animation: coroaBrilhoSuave 2.2s ease-in-out infinite; }
+    .podio-coroa { font-size: 0.88rem; }
+    .podio-avatar { width: 28px; height: 28px; border-radius: 50%; background: #1e293b; border: 1.5px solid #94a3b8; display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 800; overflow: hidden; }
+    .podio-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .podio-coluna.primeiro .podio-avatar { width: 35px; height: 35px; border: 2px solid #facc15; box-shadow: 0 0 12px rgba(250, 204, 21, 0.55); }
+    .podio-arroba { font-size: 0.56rem; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+    .podio-degrau { width: 100%; border-radius: 5px 5px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; margin-top: 2px; font-size: 0.66rem; }
+    .podio-coluna.primeiro .podio-degrau { height: 42px; background: rgba(234, 179, 8, 0.25); border-top: 2px solid #facc15; color: #fde047; }
+    .podio-coluna.segundo .podio-degrau { height: 30px; background: rgba(226, 232, 240, 0.14); border-top: 2px solid #cbd5e1; }
+    .podio-coluna.terceiro .podio-degrau { height: 22px; background: rgba(217, 119, 6, 0.18); border-top: 2px solid #d97706; color: #fbbf24; }
+    .podio-tempo { font-size: 0.52rem; color: #cbd5e1; }
+    .podio-aviso-clique { font-size: 0.56rem; color: #cbd5e1; }
+
+    .camera-slot {
+      background: var(--panel-bg);
+      border: 1px dashed rgba(56, 189, 248, 0.6);
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      min-height: 210px;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .camera-slot.cam-ativa { border: 1px solid #334155; padding: 0; justify-content: center; background: #000; }
+    .camera-slot.cam-ativa .camera-tag,
+    .camera-slot.cam-ativa .streamer-badge,
+    .camera-slot.cam-ativa .camera-placeholder { display: none !important; }
+
+    .camera-slot.cam-expandida {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0;
+      border: none;
+      z-index: 9999;
+      background: #000;
+      padding: 0;
+      justify-content: flex-start;
+      align-items: stretch;
+      text-align: left;
+    }
+
+    .camera-tag { font-size: 0.6rem; font-weight: 700; color: #7dd3fc; z-index: 4; }
+    #video-camera {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 22%;
+      display: none;
+      z-index: 2;
+      background: #000;
+    }
+    #video-camera.espelhado { transform: scaleX(-1); }
+    .camera-placeholder { font-size: 0.68rem; color: #cbd5e1; z-index: 4; }
+    .streamer-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 0.62rem; font-weight: 700; z-index: 4; }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #f43f5e; animation: livePontoPulso 1.6s ease-in-out infinite; }
+
+    .cam-hud-full {
+      display: none;
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      height: 100%;
+      padding: 96px 8px 16px;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 7px;
+      pointer-events: none;
+      background: linear-gradient(
+        180deg,
+        rgba(4, 7, 15, 0.56) 0%,
+        rgba(4, 7, 15, 0.14) 48%,
+        rgba(4, 7, 15, 0.0) 100%
+      );
+    }
+
+    .camera-slot.cam-expandida .cam-hud-full { display: flex; }
+
+    .cam-hud-topo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      background: var(--glass);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--glass-border);
+      border-radius: 9px;
+      padding: 5px 8px;
+    }
+
+    .cam-hud-tema-box { min-width: 0; flex: 1; }
+    .cam-hud-tema-lbl { font-size: 0.48rem; text-transform: uppercase; letter-spacing: 0.7px; color: #94a3b8; font-weight: 800; display: block; }
+    .cam-hud-tema-val { font-size: 0.76rem; font-weight: 800; color: #fde047; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+
+    .cam-hud-timer {
+      background: rgba(225, 29, 72, 0.9);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 900;
+      padding: 3px 7px;
+      border-radius: 7px;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .cam-hud-faixa-superior {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      align-items: start;
+    }
+
+    .cam-hud-mini-rank {
+      background: var(--glass);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      padding: 5px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .cam-hud-mini-rank.esq { border-left: 2.5px solid #eab308; }
+    .cam-hud-mini-rank.dir { border-right: 2.5px solid #fb7185; }
+
+    .cam-hud-mini-titulo {
+      font-size: 0.52rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #cbd5e1;
+      margin-bottom: 1px;
+    }
+
+    .cam-hud-linha {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px;
+      font-size: 0.58rem;
+      font-weight: 700;
+      line-height: 1.25;
+      color: #f1f5f9;
+    }
+    .cam-hud-linha-esq { display: flex; align-items: center; gap: 2px; min-width: 0; flex: 1; }
+    .cam-hud-arroba { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cam-hud-pts { flex-shrink: 0; font-weight: 800; }
+    .cam-hud-vazio { font-size: 0.54rem; color: #94a3b8; }
+
+    .cam-hud-moedas-wrap .moedas-destaque-box {
+      background: linear-gradient(125deg, rgba(56, 189, 248, 0.2), rgba(9, 14, 26, 0.84) 55%, rgba(244, 63, 94, 0.2));
+      backdrop-filter: blur(6px);
+      padding: 7px 9px;
+      gap: 8px;
+    }
+    .cam-hud-moedas-wrap .moedas-avatar { width: 32px; height: 32px; font-size: 0.75rem; }
+    .cam-hud-moedas-wrap .moedas-arroba { font-size: 0.74rem; }
+    .cam-hud-moedas-wrap .moedas-sub { display: none; }
+    .cam-hud-moedas-wrap .moedas-valor { font-size: 0.78rem; }
+
+    .cam-hud-desenho-bloco {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .cam-hud-desenho-pip {
+      width: 122px;
+      flex-shrink: 0;
+      background: rgba(9, 14, 26, 0.14);
+      backdrop-filter: none;
+      border: 1px solid rgba(234, 179, 8, 0.55);
+      border-radius: 9px;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .cam-hud-canvas-box {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 6px;
+      overflow: hidden;
+      background: rgba(9, 14, 26, 0.22);
+    }
+    .cam-hud-canvas-box canvas { width: 100%; height: 100%; display: block; background: transparent; }
+
+    .cam-hud-letras {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 2px;
+    }
+    .cam-hud-letra {
+      width: 9px;
+      height: 13px;
+      border-bottom: 1.5px solid #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.56rem;
+      font-weight: 800;
+      color: #fff;
+    }
+    .cam-hud-letra.revelada { border-bottom-color: #4ade80; color: #4ade80; }
+    .cam-hud-espaco { width: 4px; font-size: 0.52rem; color: #94a3b8; }
+
+    .palavra-container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px;
+      background: var(--panel-bg);
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+    .espaco-palavra { width: 8px; color: #64748b; font-weight: 800; }
+    .letra-slot { width: 17px; height: 23px; border-bottom: 2px solid #475569; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; font-weight: 800; }
+    .letra-slot.revelada { border-bottom-color: #22c55e; color: #4ade80; }
+
+    .moedas-destaque-box {
+      background: linear-gradient(125deg, rgba(56, 189, 248, 0.14), rgba(11, 16, 27, 0.96) 55%, rgba(244, 63, 94, 0.14));
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 10px;
+      padding: 10px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .moedas-esquerda { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+
+    .moedas-avatar-wrap {
+      position: relative;
+      flex-shrink: 0;
+      padding-top: 15px;
+    }
+
+    .coroa-imperial-moedas {
+      position: absolute;
+      top: -1px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 34px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 2;
+      animation: coroaMoedasFlutuar 2.8s ease-in-out infinite;
+    }
+
+    .moedas-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 25%, #1e293b, #090d16);
+      border: 2px solid #38bdf8;
+      box-shadow: 0 0 0 1.5px rgba(244, 63, 94, 0.7), 0 0 12px rgba(56, 189, 248, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 900;
+      color: #f8fafc;
+      overflow: hidden;
+    }
+    .moedas-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .moedas-info { display: flex; flex-direction: column; min-width: 0; }
+    .moedas-titulo { font-size: 0.58rem; font-weight: 900; text-transform: uppercase; color: #7dd3fc; letter-spacing: 0.5px; }
+    .moedas-arroba { font-size: 0.84rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .moedas-sub { font-size: 0.62rem; color: var(--text-muted); }
+    .moedas-badge { text-align: right; flex-shrink: 0; }
+    .moedas-valor { font-size: 0.88rem; font-weight: 900; color: #fde047; display: block; }
+    .moedas-rotulo { font-size: 0.55rem; color: var(--text-muted); text-transform: uppercase; }
+
+    .duas-colunas-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ranking-box { background: var(--panel-bg); border-radius: 9px; padding: 7px; border: 1px solid var(--border); }
+    .ranking-titulo { font-size: 0.62rem; text-transform: uppercase; color: #cbd5e1; margin-bottom: 5px; font-weight: 800; text-align: center; }
+    .ranking-lista { display: flex; flex-direction: column; gap: 4px; }
+    .rank-item { display: flex; justify-content: space-between; align-items: center; background: #121a2b; padding: 4px 6px; border-radius: 6px; font-size: 0.7rem; gap: 4px; }
+    .rank-item.vazio { justify-content: center; color: #64748b; }
+    .rank-esq { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1; }
+    .rank-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+
+    .simulador-box { border-top: 1px dashed #263349; padding-top: 7px; display: flex; flex-direction: column; gap: 5px; }
+    .simulador-box.oculto { display: none; }
+    .simulador-label { font-size: 0.64rem; color: var(--text-muted); text-align: center; }
+    .input-row { display: flex; gap: 5px; }
+    input { flex: 1; padding: 6px 8px; border-radius: 7px; border: 1px solid #334155; background: var(--panel-bg); color: #fff; font-size: 0.78rem; min-width: 0; }
+    button { padding: 7px 9px; border: none; border-radius: 7px; font-weight: 700; cursor: pointer; font-size: 0.74rem; }
+    .btn-enviar { background: #22c55e; color: #052e16; }
+    .btn-tap { background: #e11d48; color: #fff; }
+    .btn-moeda { background: #0284c7; color: #fff; }
+    .btn-share { background: #0ea5e9; color: #082f49; }
+    .btn-follow { background: #ec4899; color: #fff; }
+    .btn-heartme { background: #f97316; color: #fff; }
+    .btn-pular { background: #1e293b; color: #f1f5f9; width: 100%; border: 1px solid #334155; }
+
+    .music-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--panel-bg); padding: 6px 10px; border-radius: 9px; border: 1px solid var(--border); }
+    .music-label { font-size: 0.56rem; text-transform: uppercase; color: #7dd3fc; font-weight: 800; display: block; }
+    .music-titulo { font-size: 0.76rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .music-controles { display: flex; gap: 4px; align-items: center; }
+    .btn-som { background: #172033; color: #f1f5f9; border: 1px solid #334155; padding: 4px 7px; border-radius: 7px; font-size: 0.72rem; }
+    .btn-som.ativo { background: #22c55e; color: #052e16; }
+    .btn-sfx.mutado { background: #2a131c; color: #fda4af; border-color: rgba(244, 63, 94, 0.5); }
+
+    .bottom-util-bar { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .live-tag-pill { font-size: 0.6rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); }
+    .util-acoes { display: flex; gap: 5px; align-items: center; }
+    .btn-toggle-sim { background: #121a2b; color: #cbd5e1; border: 1px solid #334155; padding: 4px 8px; border-radius: 999px; font-size: 0.62rem; }
+
+    .placar-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 99990;
+      background: rgba(4, 7, 15, 0.84);
+      backdrop-filter: blur(6px);
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+    }
+    .placar-modal.aberto { display: flex; }
+
+    .placar-card {
+      width: 100%;
+      max-width: 430px;
+      background: #0d1322;
+      border: 1px solid #2b3a55;
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: 12px;
+    }
+
+    .placar-banner-topo {
+      width: 100%;
+      background: linear-gradient(135deg, rgba(236, 72, 153, 0.25), rgba(15, 23, 42, 0.95) 50%, rgba(56, 189, 248, 0.25));
+      border-bottom: 1px solid #263550;
+      min-height: 92px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .placar-banner-topo img {
+      width: 100%;
+      max-height: 150px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .placar-banner-fallback {
+      padding: 14px 12px;
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #f8fafc;
+      letter-spacing: 0.4px;
+    }
+
+    .placar-corpo { padding: 0 12px; display: flex; flex-direction: column; gap: 10px; }
+
+    .placar-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .time-box {
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .time-box.divas { background: rgba(236, 72, 153, 0.14); border-color: rgba(244, 114, 182, 0.45); }
+    .time-box.feras { background: rgba(14, 165, 233, 0.14); border-color: rgba(56, 189, 248, 0.45); }
+
+    .time-nome { font-size: 0.76rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; }
+    .time-pts { font-size: 1.7rem; font-weight: 900; font-variant-numeric: tabular-nums; color: #fde047; }
+
+    .btn-ponto-divas { background: #ec4899; color: #fff; width: 100%; }
+    .btn-ponto-feras { background: #0284c7; color: #fff; width: 100%; }
+
+    .placar-acoes-rodape {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 6px;
+    }
+    .btn-resultado-final { background: #eab308; color: #1a1200; font-weight: 900; }
+    .btn-zerar-placar { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; }
+    .btn-fechar-placar { background: #111827; color: #f1f5f9; border: 1px solid #334155; }
+
+    .resultado-final-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 24px;
+      gap: 14px;
+    }
+    .resultado-final-overlay.visivel { display: flex; }
+
+    .resultado-final-overlay.vitoria-divas {
+      background: radial-gradient(circle at top, rgba(244, 114, 182, 0.45), rgba(17, 24, 39, 0.97) 65%), #09050f;
+    }
+    .resultado-final-overlay.vitoria-feras {
+      background: radial-gradient(circle at top, rgba(56, 189, 248, 0.45), rgba(15, 23, 42, 0.97) 65%), #050a14;
+    }
+    .resultado-final-overlay.empate {
+      background: radial-gradient(circle at top, rgba(250, 204, 21, 0.35), rgba(15, 23, 42, 0.97) 65%), #0b0d14;
+    }
+
+    .resultado-selo {
+      font-size: 0.78rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 1.6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.22);
+    }
+
+    .resultado-titulo {
+      font-size: 2.2rem;
+      font-weight: 950;
+      text-transform: uppercase;
+      line-height: 1.05;
+      animation: vitoriaPulse 2s ease-in-out infinite;
+    }
+    .vitoria-divas .resultado-titulo { color: #f9a8d4; text-shadow: 0 0 24px rgba(236, 72, 153, 0.8); }
+    .vitoria-feras .resultado-titulo { color: #7dd3fc; text-shadow: 0 0 24px rgba(56, 189, 248, 0.8); }
+    .empate .resultado-titulo { color: #fde047; text-shadow: 0 0 24px rgba(250, 204, 21, 0.75); }
+
+    .resultado-placar-detalhe {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      background: rgba(9, 14, 26, 0.78);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 14px;
+      padding: 12px 18px;
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .resultado-sub {
+      max-width: 360px;
+      font-size: 0.86rem;
+      color: #e2e8f0;
+      line-height: 1.4;
+    }
+
+    .btn-fechar-resultado {
+      margin-top: 8px;
+      background: #f8fafc;
+      color: #090d16;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 900;
+    }
+  
+    /* CONTROLES DISCRETOS CANTO INFERIOR DIREITO (CAMERA EXPANDIDA) */
+    .cam-dock-dir {
+      display: none;
+      position: fixed;
+      right: 10px;
+      bottom: 14px;
+      z-index: 10010;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .camera-slot.cam-expandida .cam-dock-dir { display: flex; }
+    .cam-dock-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.72);
+      color: #e2e8f0;
+      font-size: 0.68rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(6px);
+      cursor: pointer;
+    }
+    .cam-dock-btn.ativo { background: rgba(34, 197, 94, 0.85); color: #052e16; border-color: #4ade80; }
+    .cam-dock-btn.mutado { background: rgba(42, 19, 28, 0.82); color: #fda4af; border-color: rgba(244, 63, 94, 0.5); }
+    .cam-dock-audio { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+    .cam-dock-mini {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 23, 42, 0.65);
+      color: #f1f5f9;
+      font-size: 0.66rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+  
+    
+    /* RESPIRO SUPERIOR NA CAMERA EXPANDIDA (OVERLAY TIKTOK LIVE) */
+    .camera-slot.cam-expandida .cam-hud-full {
+      padding-top: 200px !important;
+    }
+
+  
+    /* FONSECA_LOTE40_CSS */
+    .prox-row-lote40 { display:flex; align-items:center; gap:6px; width:100%; }
+    .prox-row-lote40 > #btn-proximo { flex:1; min-width:0; }
+    .btn-lote40-ico {
+      width:38px; height:38px; flex-shrink:0; border-radius:10px;
+      border:1px solid #334155; background:rgba(15,23,42,.92); color:#fde047;
+      display:inline-flex; align-items:center; justify-content:center; cursor:pointer;
+    }
+    .btn-lote40-ico:active { transform:scale(0.96); }
+    .lote40-bg {
+      position:fixed; inset:0; z-index:99999; display:none;
+      align-items:center; justify-content:center; padding:14px;
+      background:rgba(2,6,23,.82);
+    }
+    .lote40-bg.aberto { display:flex; }
+    .lote40-box {
+      width:100%; max-width:360px; max-height:80vh; display:flex; flex-direction:column; gap:10px;
+      background:#0f172a; color:#f8fafc; border:1px solid #334155; border-radius:12px; padding:14px;
+    }
+    .lote40-tit { font-size:0.92rem; font-weight:800; color:#fde047; }
+    .lote40-txt { font-size:0.82rem; color:#cbd5e1; }
+    .lote40-grid {
+      overflow:auto; display:grid; grid-template-columns:1fr 1fr; gap:4px 10px;
+      background:#020617; border:1px solid #1e293b; border-radius:8px; padding:8px; font-size:0.76rem;
+    }
+    .lote40-act { display:flex; gap:8px; justify-content:flex-end; }
+    .lote40-act button {
+      padding:8px 14px; border-radius:8px; border:1px solid #475569;
+      background:#1e293b; color:#fff; font-weight:700; cursor:pointer;
+    }
+    .lote40-act .sim { background:#0284c7; border-color:#38bdf8; }
+</style>
+
+<style id="fonseca-chat-safe-layout">
+  .live-container {
+    gap: 5px !important;
+    padding: 6px !important;
+    padding-bottom: 42vh !important;
+  }
+  .top-bar { padding: 5px 8px !important; }
+  .canvas-wrapper, .camera-slot { min-height: 168px !important; }
+  .palavra-container { padding: 4px !important; gap: 3px !important; }
+  .letra-slot { width: 14px !important; height: 18px !important; font-size: 0.78rem !important; }
+
+  /* Top Moedas compacto para caber acima da zona do chat */
+  .moedas-destaque-box {
+    padding: 5px 8px !important;
+    gap: 6px !important;
+    border-radius: 8px !important;
+  }
+  .moedas-avatar-wrap { padding-top: 8px !important; }
+  .coroa-imperial-moedas { transform: translateX(-50%) scale(0.72) !important; top: -4px !important; }
+  .moedas-avatar { width: 26px !important; height: 26px !important; font-size: 0.68rem !important; }
+  .moedas-titulo { font-size: 0.48rem !important; }
+  .moedas-arroba { font-size: 0.72rem !important; }
+  .moedas-sub { display: none !important; }
+  .moedas-valor { font-size: 0.76rem !important; }
+  .moedas-rotulo { font-size: 0.46rem !important; }
+
+  /* Rankings enxutos logo acima da área do chat */
+  .zona-chat-segura {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    gap: 4px !important;
+    backdrop-filter: none !important;
+  }
+  .duas-colunas-grid { gap: 5px !important; }
+  .ranking-box { padding: 4px 5px !important; border-radius: 7px !important; }
+  .ranking-titulo { font-size: 0.5rem !important; margin-bottom: 2px !important; }
+  .ranking-lista { gap: 2px !important; }
+  .rank-item { padding: 2px 5px !important; font-size: 0.58rem !important; }
+
+  /* Controles extras escondidos por padrão para não poluir o chat */
+  .btn-pular,
+  .music-bar,
+  .simulador-box,
+  .live-tag-pill {
+    display: none !important;
+  }
+  .live-container.mostrar-extras .btn-pular,
+  .live-container.mostrar-extras .music-bar,
+  .live-container.mostrar-extras .live-tag-pill {
+    display: flex !important;
+  }
+  .live-container.mostrar-extras .simulador-box:not(.oculto) {
+    display: flex !important;
+  }
+  .bottom-util-bar {
+    justify-content: flex-end !important;
+    gap: 4px !important;
+  }
+  .btn-toggle-sim { font-size: 0.54rem !important; padding: 3px 6px !important; }
+</style>
+
+<style id="fonseca-hud-v4-css">
+.camera-slot.cam-expandida .cam-hud-full {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr) !important;
+  grid-template-rows: auto auto !important;
+  gap: 6px !important;
+  padding: 200px 6px 10px !important;
+  align-items: start !important;
+  align-content: start !important;
+}
+.camera-slot.cam-expandida .cam-hud-topo {
+  grid-column: 1 / -1 !important;
+  grid-row: 1 !important;
+  width: 100% !important;
+  height: auto !important;
+  padding: 5px 8px !important;
+  margin: 0 !important;
+}
+.camera-slot.cam-expandida .cam-hud-desenho-bloco {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  height: auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+.camera-slot.cam-expandida .cam-hud-desenho-pip {
+  width: 100% !important;
+  max-width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  padding: 5px !important;
+}
+.camera-slot.cam-expandida .cam-hud-canvas-box {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: 4 / 3 !important;
+}
+.camera-slot.cam-expandida .cam-hud-letras {
+  width: 100% !important;
+  margin-top: 0 !important;
+}
+.camera-slot.cam-expandida .fonseca-col-dir {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  align-self: start !important;
+}
+.camera-slot.cam-expandida .cam-hud-faixa-superior {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+  width: 100% !important;
+  margin: 0 !important;
+}
+.camera-slot.cam-expandida .cam-hud-mini-rank,
+.camera-slot.cam-expandida .cam-hud-mini-rank.esq,
+.camera-slot.cam-expandida .cam-hud-mini-rank.dir {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 5px 7px !important;
+  min-width: 0 !important;
+}
+.camera-slot.cam-expandida .cam-hud-arroba {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  word-break: break-word !important;
+}
+.camera-slot.cam-expandida .cam-hud-moedas-wrap,
+.camera-slot.cam-expandida #hud-moedas-wrap {
+  width: 100% !important;
+  margin: 0 !important;
+  align-self: stretch !important;
+}
+.camera-slot.cam-expandida .cam-hud-moedas-wrap .moedas-destaque-box {
+  padding: 6px 7px !important;
+  gap: 6px !important;
+}
+.camera-slot.cam-expandida .cam-hud-moedas-wrap .moedas-arroba {
+  white-space: normal !important;
+  font-size: 0.68rem !important;
+  line-height: 1.2 !important;
+}
+</style>
+<style id="fonseca-hud-v4-override">
+.camera-slot.cam-expandida .cam-hud-full {
+  box-sizing: border-box !important;
+  padding: 40px 6px 10px !important;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr) !important;
+  grid-template-rows: auto auto auto !important;
+  align-items: start !important;
+}
+.camera-slot.cam-expandida .cam-hud-topo {
+  grid-column: 1 / -1 !important;
+  grid-row: 1 !important;
+}
+.camera-slot.cam-expandida .cam-hud-moedas-wrap,
+.camera-slot.cam-expandida #hud-moedas-wrap {
+  grid-column: 1 / -1 !important;
+  grid-row: 2 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-height: 48px !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+}
+.camera-slot.cam-expandida .cam-hud-moedas-wrap .moedas-destaque-box,
+.camera-slot.cam-expandida #hud-moedas-wrap .moedas-destaque-box {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  width: 100% !important;
+  max-height: 46px !important;
+  padding: 3px 8px !important;
+  box-sizing: border-box !important;
+}
+.camera-slot.cam-expandida .cam-hud-moedas-wrap .moedas-sub,
+.camera-slot.cam-expandida #hud-moedas-wrap .moedas-sub {
+  display: none !important;
+}
+.camera-slot.cam-expandida .cam-hud-desenho-bloco {
+  grid-column: 1 !important;
+  grid-row: 3 !important;
+  min-width: 0 !important;
+}
+.camera-slot.cam-expandida .fonseca-col-dir {
+  grid-column: 2 !important;
+  grid-row: 3 !important;
+  min-width: 0 !important;
+}
+</style>
+<style id="fonseca-controles-hud-css">
+.camera-slot.cam-expandida .cam-dock-audio button[onclick*="musicaAnterior"],
+.camera-slot.cam-expandida .cam-dock-audio button[onclick*="proximaMusica"],
+.camera-slot.cam-expandida .btn-prev-musica,
+.camera-slot.cam-expandida .btn-next-musica,
+.camera-slot.cam-expandida .musica-prev,
+.camera-slot.cam-expandida .musica-next {
+  display: none !important;
+}
+#cam-dock-dir .fonseca-prox-dock-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.65);
+  color: #fde047;
+  font-size: 0.72rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  backdrop-filter: blur(6px);
+  padding: 0;
+  line-height: 1;
+}
+#cam-dock-dir .fonseca-prox-dock-btn:active {
+  transform: scale(0.94);
+  background: rgba(30, 41, 59, 0.9);
+}
+</style>
+</head>
+<body>
+
+  <div id="notificacoes-container" aria-live="polite"></div>
+
+  <div class="live-container">
+    <div class="top-bar">
+      <div class="tema-box">
+        <span class="tema-label">Tema do Desenho</span>
+        <div class="tema-valor" id="tema-texto">Carregando...</div>
+      </div>
+      <div class="timer-box" id="timer-texto">02:00</div>
+    </div>
+
+    <div class="stage-grid">
+      <div class="canvas-wrapper">
+        <canvas id="quadro" width="320" height="240"></canvas>
+
+        <div class="overlay-mensagem" id="overlay">
+          <div class="overlay-sub" id="overlay-sub">O desenho vai começar em</div>
+          <div class="overlay-numero" id="overlay-principal">3</div>
+        </div>
+
+        <div class="podio-tela" id="podio-tela">
+          <div class="podio-topo">🏆 Pódio da Rodada</div>
+          <div class="podio-palavra-revelada" id="podio-palavra"></div>
+          <div class="podio-arena" id="podio-arena"></div>
+          <div class="podio-aviso-clique" id="podio-aviso">Próximo desenho em 15s...</div>
+          <button type="button" id="btn-pular-podio" class="fonseca-podio-btn">Iniciar</button>
+        </div>
+      </div>
+
+      <div class="camera-slot" id="area-camera" onclick="tratarToqueCamera(event)">
+        <span class="camera-tag">📷 Câmera</span>
+        <video id="video-camera" class="espelhado" autoplay playsinline muted></video>
+        <div class="camera-placeholder" id="camera-placeholder">
+          <span id="camera-status">1 toque liga • 2 toques expande</span>
+        </div>
+        <span class="streamer-badge"><span class="live-dot"></span>Fonseca</span>
+
+        <div class="cam-hud-full" id="cam-hud-full">
+        <div class="cam-dock-dir" id="cam-dock-dir" aria-label="Controles da camera expandida">
+          <button class="cam-dock-btn" type="button" title="Placar Divas vs Feras" onclick="abrirPlacarDivasFeras()">DF</button>
+          <div class="cam-dock-audio">
+            <button class="cam-dock-mini" type="button" id="cam-dock-play" title="Play/Pause" onclick="alternarMusica(); syncCamDockAudio();">▶</button>
+<button class="cam-dock-mini" type="button" id="cam-dock-sfx" title="Efeito sonoro" onclick="alternarSfx(); syncCamDockAudio();">SFX</button>
+          </div>
+        </div>
+
+          <div class="cam-hud-topo">
+            <div class="cam-hud-tema-box">
+              <span class="cam-hud-tema-lbl">Tema</span>
+              <span class="cam-hud-tema-val" id="hud-tema">...</span>
+            </div>
+            <div class="cam-hud-timer" id="hud-timer">02:00</div>
+          </div>
+
+          <div class="cam-hud-faixa-superior">
+            <div class="cam-hud-mini-rank esq">
+              <div class="cam-hud-mini-titulo">👑 1ºs</div>
+              <div id="hud-lista-1o"><div class="cam-hud-vazio">Sem 1ºs</div></div>
+            </div>
+
+            <div class="cam-hud-mini-rank dir">
+              <div class="cam-hud-mini-titulo">💖 Tap</div>
+              <div id="hud-lista-tap"><div class="cam-hud-vazio">Sem taps</div></div>
+            </div>
+          </div>
+
+          <div class="cam-hud-moedas-wrap" id="hud-moedas-wrap"></div>
+
+          <div class="cam-hud-desenho-bloco">
+            <div class="cam-hud-desenho-pip">
+              <div class="cam-hud-canvas-box">
+                <canvas id="hud-quadro" width="320" height="240"></canvas>
+              </div>
+              <div class="cam-hud-letras" id="hud-letras"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="palavra-container" id="palavra-slots"></div>
+
+    <div class="moedas-destaque-box" id="moedas-card-principal">
+      <div class="moedas-esquerda">
+        <div class="moedas-avatar-wrap">
+          <span class="coroa-imperial-moedas" title="Coroa Imperial de Diamante e Rubi">
+            <svg width="34" height="18" viewBox="0 0 34 18" fill="none" aria-hidden="true">
+              <path d="M2 15L5 5L12 10L17 2L22 10L29 5L32 15H2Z" fill="url(#coroaGrad)" stroke="#fde047" stroke-width="1.2" stroke-linejoin="round"/>
+              <circle cx="17" cy="11" r="2.2" fill="#f43f5e"/>
+              <polygon points="9,12 11,10 13,12 11,14" fill="#38bdf8"/>
+              <polygon points="21,12 23,10 25,12 23,14" fill="#38bdf8"/>
+              <defs>
+                <linearGradient id="coroaGrad" x1="2" y1="2" x2="32" y2="15" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#38bdf8"/>
+                  <stop offset="50%" stop-color="#facc15"/>
+                  <stop offset="100%" stop-color="#fb7185"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </span>
+          <div class="moedas-avatar" id="moedas-avatar">?</div>
+        </div>
+        <div class="moedas-info">
+          <span class="moedas-titulo">♦️👑 Top Moedas</span>
+          <span class="moedas-arroba" id="moedas-arroba">Aguardando presentes...</span>
+          <span class="moedas-sub" id="moedas-sub">Maior apoiador</span>
+        </div>
+      </div>
+      <div class="moedas-badge">
+        <span class="moedas-valor" id="moedas-qtd">0</span>
+        <span class="moedas-rotulo">moedas</span>
+      </div>
+    </div>
+
+    <div class="duas-colunas-grid">
+      <div class="ranking-box">
+        <div class="ranking-titulo">👑 Mais 1º Lugar</div>
+        <div class="ranking-lista" id="ranking-campeoes">
+          <div class="rank-item vazio">Sem 1ºs ainda</div>
+        </div>
+      </div>
+
+      <div class="ranking-box">
+        <div class="ranking-titulo">💖 Top Tap</div>
+        <div class="ranking-lista" id="ranking-taps">
+          <div class="rank-item vazio">Sem taps ainda</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="simulador-box" id="simulador-box">
+      <span class="simulador-label">Simulador Local</span>
+      <div class="input-row">
+        <input type="text" id="input-usuario" value="@espectador1" style="max-width: 110px;" />
+        <input type="text" id="input-palpite" placeholder="Palpite..." />
+        <button class="btn-enviar" type="button" onclick="enviarPalpiteTeste()">Enviar</button>
+      </div>
+      <div class="input-row">
+        <button class="btn-tap" type="button" style="flex:1" onclick="enviarTapTeste(25)">💖 +25</button>
+        <button class="btn-moeda" type="button" style="flex:1" onclick="enviarMoedaTeste(100)">💎 +100</button>
+        <button class="btn-share" type="button" style="flex:1" onclick="enviarShareTeste()">🚀 Share</button>
+      </div>
+      <div class="input-row">
+        <button class="btn-follow" type="button" style="flex:1" onclick="enviarFollowTeste()">💖 Seguir</button>
+        <button class="btn-heartme" type="button" style="flex:1" onclick="enviarHeartMeTeste()">🧡 Heart Me</button>
+      </div>
+    </div>
+
+    <button class="btn-pular" id="btn-proximo" type="button" onclick="solicitarProximoDesenho()">⏭️ Próximo Desenho</button>
+
+    <div class="music-bar">
+      <div style="min-width:0;flex:1">
+        <span class="music-label">🎵 Trilha</span>
+        <div class="music-titulo" id="music-titulo">1. Groove do Grimório</div>
+      </div>
+      <div class="music-controles">
+<button class="btn-som" type="button" id="btn-play-pause" onclick="alternarMusica()">▶ Play</button>
+        <button class="btn-som btn-sfx ativo" type="button" id="btn-sfx-toggle" onclick="alternarSfx()">♪</button>
+</div>
+    </div>
+
+    <div class="bottom-util-bar">
+      <span class="live-tag-pill" id="bridge-status">Live Fonseca • Bridge</span>
+      <div class="util-acoes">
+          <button class="btn-toggle-sim" type="button" id="btn-extras-live" onclick="alternarExtrasLive()">Controles</button>
+      <a id="btn-abrir-quiz" href="/jogo/quiz" target="_blank" rel="noopener noreferrer" title="Abrir Quiz em nova aba" style="display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:8px;background:#1e293b;color:#f8fafc;border:1px solid rgba(255,255,255,.18);font-size:12px;font-weight:700;text-decoration:none;">Quiz ↗</a>
+        <button class="btn-toggle-sim" type="button" onclick="abrirPlacarDivasFeras()">⚔️ Divas x Feras</button>
+        <button class="btn-toggle-sim" type="button" id="btn-toggle-sim" onclick="alternarSimulador()">Ocultar Simulador</button>
+          <button class="btn-toggle-sim" type="button" id="btn-fullscreen" onclick="alternarTelaCheiaJogo()">⛶ Tela Cheia</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="placar-modal" id="placar-modal" onclick="fecharPlacarFora(event)">
+    <div class="placar-card">
+      <div class="placar-banner-topo" id="placar-banner-topo">
+        <img id="banner-divas-feras-img" src="banner-divas-feras.png" alt="Banner Divas versus Feras" onload="mostrarBannerImg()" onerror="mostrarBannerFallback()" style="display:none;" />
+        <div class="placar-banner-fallback" id="banner-divas-feras-fallback">DIVAS vs FERAS</div>
+      </div>
+
+      <div class="placar-corpo">
+        <div class="placar-grid">
+          <div class="time-box divas">
+            <div class="time-nome">👑 Divas</div>
+            <div class="time-pts" id="pts-divas">0</div>
+            <button class="btn-ponto-divas" type="button" onclick="adicionarPontoTime('divas')">+1 Ponto Divas</button>
+          </div>
+
+          <div class="time-box feras">
+            <div class="time-nome">🐺 Feras</div>
+            <div class="time-pts" id="pts-feras">0</div>
+            <button class="btn-ponto-feras" type="button" onclick="adicionarPontoTime('feras')">+1 Ponto Feras</button>
+          </div>
+        </div>
+
+        <div class="placar-acoes-rodape">
+          <button class="btn-resultado-final" type="button" onclick="mostrarResultadoFinal()">🏆 Resultado Final</button>
+          <button class="btn-zerar-placar" type="button" onclick="zerarPlacarTimes()">Zerar</button>
+          <button class="btn-fechar-placar" type="button" onclick="fecharPlacarDivasFeras()">Fechar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="resultado-final-overlay" id="resultado-final-overlay">
+    <div class="resultado-selo" id="resultado-selo">FIM DA LIVE</div>
+    <div class="resultado-titulo" id="resultado-titulo">DIVAS CAMPEÃS!</div>
+    <div class="resultado-placar-detalhe">
+      <span>👑 Divas: <strong id="final-pts-divas">0</strong></span>
+      <span>•</span>
+      <span>🐺 Feras: <strong id="final-pts-feras">0</strong></span>
+    </div>
+    <div class="resultado-sub" id="resultado-sub">Parabéns ao time que dominou o topo do placar!</div>
+    <button class="btn-fechar-resultado" type="button" onclick="fecharResultadoFinal()">Fechar Resultado</button>
+  </div>
+
+  <script>
+    const el = {
+      notifContainer: document.getElementById('notificacoes-container'),
+      bridgeStatus: document.getElementById('bridge-status'),
+      simBox: document.getElementById('simulador-box'),
+      btnToggleSim: document.getElementById('btn-toggle-sim'),
+      musicTitulo: document.getElementById('music-titulo'),
+      btnPlayPause: document.getElementById('btn-play-pause'),
+      btnSfxToggle: document.getElementById('btn-sfx-toggle'),
+      temaTexto: document.getElementById('tema-texto'),
+      timerTexto: document.getElementById('timer-texto'),
+      overlay: document.getElementById('overlay'),
+      overlaySub: document.getElementById('overlay-sub'),
+      overlayPrincipal: document.getElementById('overlay-principal'),
+      podioTela: document.getElementById('podio-tela'),
+      podioPalavra: document.getElementById('podio-palavra'),
+      podioArena: document.getElementById('podio-arena'),
+      podioAviso: document.getElementById('podio-aviso'),
+      areaCamera: document.getElementById('area-camera'),
+      videoCamera: document.getElementById('video-camera'),
+      cameraPlaceholder: document.getElementById('camera-placeholder'),
+      cameraStatus: document.getElementById('camera-status'),
+      palavraSlots: document.getElementById('palavra-slots'),
+      moedasCardPrincipal: document.getElementById('moedas-card-principal'),
+      moedasArroba: document.getElementById('moedas-arroba'),
+      moedasQtd: document.getElementById('moedas-qtd'),
+      moedasAvatar: document.getElementById('moedas-avatar'),
+      moedasSub: document.getElementById('moedas-sub'),
+      rankingCampeoes: document.getElementById('ranking-campeoes'),
+      rankingTaps: document.getElementById('ranking-taps'),
+      inputUsuario: document.getElementById('input-usuario'),
+      inputPalpite: document.getElementById('input-palpite'),
+      btnProximo: document.getElementById('btn-proximo'),
+      hudTema: document.getElementById('hud-tema'),
+      hudTimer: document.getElementById('hud-timer'),
+      hudLetras: document.getElementById('hud-letras'),
+      hudMoedasWrap: document.getElementById('hud-moedas-wrap'),
+      hudLista1o: document.getElementById('hud-lista-1o'),
+      hudListaTap: document.getElementById('hud-lista-tap'),
+      placarModal: document.getElementById('placar-modal'),
+      ptsDivas: document.getElementById('pts-divas'),
+      ptsFeras: document.getElementById('pts-feras'),
+      resultadoOverlay: document.getElementById('resultado-final-overlay'),
+      resultadoSelo: document.getElementById('resultado-selo'),
+      resultadoTitulo: document.getElementById('resultado-titulo'),
+      resultadoSub: document.getElementById('resultado-sub'),
+      finalPtsDivas: document.getElementById('final-pts-divas'),
+      finalPtsFeras: document.getElementById('final-pts-feras')
+    };
+
+    const canvas = document.getElementById('quadro');
+    const ctx = canvas.getContext('2d');
+    const hudCanvas = document.getElementById('hud-quadro');
+    const hudCtx = hudCanvas.getContext('2d');
+
+    const DURACAO_DESENHO_MS = 38000;
+    const TEMPO_RODADA_SEGUNDOS = 120;
+    const TEMPO_PODIO_SEGUNDOS = 15;
+
+    let pontosDivas = 0;
+    let pontosFeras = 0;
+
+    let jogoPausadoPorPlacar = false;
+    let tempoPausadoTimestamp = 0;
+    let restantePodioPausado = null;
+    let contagemInicialAtiva = false;
+    let restanteContagemPausado = 0;
+
+    function mostrarBannerImg() {
+      const img = document.getElementById('banner-divas-feras-img');
+      const fb = document.getElementById('banner-divas-feras-fallback');
+      if (img) img.style.display = 'block';
+      if (fb) fb.style.display = 'none';
+    }
+    function mostrarBannerFallback() {
+      const img = document.getElementById('banner-divas-feras-img');
+      const fb = document.getElementById('banner-divas-feras-fallback');
+      if (img) img.style.display = 'none';
+      if (fb) fb.style.display = 'block';
+    }
+
+    function atualizarPlacarUI() {
+      el.ptsDivas.textContent = String(pontosDivas);
+      el.ptsFeras.textContent = String(pontosFeras);
+      el.finalPtsDivas.textContent = String(pontosDivas);
+      el.finalPtsFeras.textContent = String(pontosFeras);
+    }
+
+    function pausarJogoPorPlacar() {
+      if (jogoPausadoPorPlacar) return;
+      jogoPausadoPorPlacar = true;
+      tempoPausadoTimestamp = Date.now();
+
+      clearInterval(intervaloContagem);
+      clearInterval(intervaloRodada);
+      clearInterval(intervaloPodio);
+      cancelAnimationFrame(animacaoFrame);
+
+      if (aguardandoProximoNoPodio && restantePodioPausado !== null) {
+        el.podioAviso.textContent = `Pausado no placar (${restantePodioPausado}s)`;
+      }
+    }
+
+    function retomarJogoPorPlacar() {
+      if (!jogoPausadoPorPlacar) return;
+      const deltaMs = Math.max(0, Date.now() - tempoPausadoTimestamp);
+      jogoPausadoPorPlacar = false;
+
+      if (contagemInicialAtiva) {
+        let c = restanteContagemPausado;
+        el.overlayPrincipal.textContent = c;
+        intervaloContagem = setInterval(() => {
+          c--;
+          restanteContagemPausado = c;
+          if (c >= 1) {
+            el.overlayPrincipal.textContent = c;
+            somContagem(false);
+          } else {
+            clearInterval(intervaloContagem);
+            contagemInicialAtiva = false;
+            el.overlaySub.textContent = "Valendo!";
+            el.overlayPrincipal.textContent = "Vamos lá!";
+            somContagem(true);
+            setTimeout(() => { el.overlay.classList.add('oculto'); comecarDesenho(); }, 450);
+          }
+        }, 1000);
+        return;
+      }
+
+      if (aguardandoProximoNoPodio) {
+        let r = restantePodioPausado !== null ? restantePodioPausado : TEMPO_PODIO_SEGUNDOS;
+        el.podioAviso.textContent = `Próximo desenho em ${r}s...`;
+        intervaloPodio = setInterval(() => {
+          r--;
+          restantePodioPausado = r;
+          if (r > 0) el.podioAviso.textContent = `Próximo desenho em ${r}s...`;
+          else {
+            clearInterval(intervaloPodio);
+            restantePodioPausado = null;
+            iniciarNovoDesenho();
+          }
+        }, 1000);
+        return;
+      }
+
+      if (rodadaAtiva) {
+        inicioDesenhoTimestamp += deltaMs;
+        loopDesenho();
+        intervaloRodada = setInterval(() => {
+          tempoRestante--;
+          atualizarTempoUI();
+          if (rodadaAtiva && tempoRestante > 0 && tempoRestante <= 10) somUltimoSegundo(tempoRestante <= 3);
+          if (tempoRestante <= 0) abrirPodioFixo();
+        }, 1000);
+      }
+    }
+
+    function abrirPlacarDivasFeras() {
+      atualizarPlacarUI();
+      pausarJogoPorPlacar();
+      el.placarModal.classList.add('aberto');
+    }
+    function fecharPlacarDivasFeras() {
+      el.placarModal.classList.remove('aberto');
+      retomarJogoPorPlacar();
+    }
+    function fecharPlacarFora(event) {
+      if (event.target === el.placarModal) fecharPlacarDivasFeras();
+    }
+
+    function adicionarPontoTime(time) {
+      garantirAudioCtx();
+      if (time === 'divas') {
+        pontosDivas++;
+        dispararPopUp('👑', '+1 ponto para as Divas!', 'tipo-follow');
+        somSeguir();
+      } else {
+        pontosFeras++;
+        dispararPopUp('🐺', '+1 ponto para os Feras!', 'tipo-share');
+        somCompartilhar();
+      }
+      atualizarPlacarUI();
+    }
+
+    function zerarPlacarTimes() {
+      pontosDivas = 0;
+      pontosFeras = 0;
+      atualizarPlacarUI();
+      dispararPopUp('🔄', 'Placar Divas x Feras zerado');
+    }
+
+    function mostrarResultadoFinal() {
+      garantirAudioCtx();
+      atualizarPlacarUI();
+      el.placarModal.classList.remove('aberto');
+      el.resultadoOverlay.classList.remove('vitoria-divas', 'vitoria-feras', 'empate');
+
+      if (pontosDivas > pontosFeras) {
+        el.resultadoOverlay.classList.add('vitoria-divas');
+        el.resultadoSelo.textContent = '👑 VITÓRIA DAS DIVAS';
+        el.resultadoTitulo.textContent = 'AS DIVAS VENCERAM!';
+        el.resultadoSub.textContent = 'Elas dominaram o top 1 da live e levaram a coroa!';
+        somAcertoPalpite();
+      } else if (pontosFeras > pontosDivas) {
+        el.resultadoOverlay.classList.add('vitoria-feras');
+        el.resultadoSelo.textContent = '🐺 VITÓRIA DOS FERAS';
+        el.resultadoTitulo.textContent = 'OS FERAS VENCERAM!';
+        el.resultadoSub.textContent = 'Eles mandaram muito no top 1 da live e garantiram o troféu!';
+        somAcertoPalpite();
+      } else {
+        el.resultadoOverlay.classList.add('empate');
+        el.resultadoSelo.textContent = '⚔️ EMPATE HISTÓRICO';
+        el.resultadoTitulo.textContent = 'DIVAS E FERAS EMPATARAM!';
+        el.resultadoSub.textContent = 'Equilíbrio total na live — ninguém cedeu o topo!';
+        somHeartMe();
+      }
+      el.resultadoOverlay.classList.add('visivel');
+    }
+
+    function fecharResultadoFinal() {
+      el.resultadoOverlay.classList.remove('visivel');
+      retomarJogoPorPlacar();
+    }
+
+    function alternarSimulador() {
+      const vaiOcultar = !el.simBox.classList.contains('oculto');
+      el.simBox.classList.toggle('oculto', vaiOcultar);
+      el.btnToggleSim.textContent = vaiOcultar ? 'Mostrar Simulador' : 'Ocultar Simulador';
+    }
+
+    function formatarArroba(u) {
+      const limpo = (u || '').trim() || '@espectador';
+      return limpo.startsWith('@') ? limpo : '@' + limpo;
+    }
+
+    function inicialAvatar(u) {
+      return (formatarArroba(u).replace(/^@/, '')[0] || 'F').toUpperCase();
+    }
+
+    function escaparAtributo(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function extrairAvatarUrl(raw) {
+      if (!raw || typeof raw !== 'object') return '';
+      const data = raw.data && typeof raw.data === 'object' ? raw.data : raw;
+      const candidatas = [
+        raw.avatarUrl,
+        raw.profilePictureUrl,
+        raw.avatar,
+        raw.userAvatar,
+        data.avatarUrl,
+        data.profilePictureUrl,
+        data.avatar,
+        data.userAvatar,
+        data.user?.profilePictureUrl,
+        data.user?.profilePicture?.url?.[0],
+        data.sender?.profilePictureUrl
+      ];
+      for (const item of candidatas) {
+        if (typeof item === 'string' && /^https?:\/\//i.test(item.trim())) {
+          return item.trim();
+        }
+      }
+      return '';
+    }
+
+    function registrarAvatar(usuario, raw) {
+      const url = extrairAvatarUrl(raw);
+      if (!url) return;
+      const bruto = String(usuario || '').trim();
+      const limpo = bruto.replace(/^@/, '').toLowerCase();
+      const arroba = formatarArroba(bruto);
+      if (arroba) avataresUsuarios[arroba] = url;
+      if (limpo) {
+        avataresUsuarios[limpo] = url;
+        avataresUsuarios['@' + limpo] = url;
+      }
+    }
+
+    function renderAvatarHtml(usuario, fallbackLetra) {
+      const bruto = String(usuario || '').trim();
+      const arroba = formatarArroba(bruto);
+      const limpo = bruto.replace(/^@/, '').toLowerCase();
+      const letra = fallbackLetra || inicialAvatar(arroba || limpo);
+      const url =
+        avataresUsuarios[arroba] ||
+        avataresUsuarios['@' + limpo] ||
+        avataresUsuarios[limpo] ||
+        '';
+      if (!url) return escaparAtributo(letra);
+      const safeUrl = escaparAtributo(url);
+      const safeLetra = escaparAtributo(letra);
+      return '<img src="' + safeUrl + '" alt="' + safeLetra + '" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove();if(this.parentElement)this.parentElement.textContent=\'' + safeLetra + '\';" />';
+    }
+
+    const FAIXAS_MUSICA = [
+      { nome: "1. Groove do Grimório", bpm: 112, acordes: [[220,261.63,329.63],[174.61,220,261.63],[130.81,164.81,196],[196,246.94,293.66]], melodia: [[659.25,587.33,523.25,659.25],[698.46,659.25,587.33,523.25],[523.25,659.25,783.99,659.25],[587.33,493.88,587.33,0]] }
+    ];
+    let audioCtx = null, musicaTocando = false, sfxAtivo = true, timerMusica = null, passoMusica = 0, ultimoSomLapisMs = 0;
+
+    function garantirAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    }
+
+    function alternarSfx() {
+      garantirAudioCtx();
+      sfxAtivo = !sfxAtivo;
+      el.btnSfxToggle.classList.toggle('ativo', sfxAtivo);
+      el.btnSfxToggle.classList.toggle('mutado', !sfxAtivo);
+      if (sfxAtivo) tocarTom(784, 0.1, 0.035, 'sine', null, 0, true);
+    }
+
+    function tocarTom(freq, dur, ganho, onda = 'sine', fFim = null, delay = 0, ignoraSfx = false) {
+      if (!audioCtx || !freq) return;
+      if (!ignoraSfx && !sfxAtivo) return;
+      const t0 = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = onda;
+      osc.frequency.setValueAtTime(freq, t0);
+      if (fFim) osc.frequency.exponentialRampToValueAtTime(Math.max(20, fFim), t0 + dur);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(ganho, t0 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t0); osc.stop(t0 + dur + 0.02);
+    }
+
+    function somContagem(final = false) {
+      garantirAudioCtx();
+      if (final) { tocarTom(660, 0.14, 0.055, 'triangle', 990, 0); tocarTom(990, 0.22, 0.05, 'sine', 1320, 0.09); }
+      else tocarTom(520, 0.12, 0.045, 'triangle', 480, 0);
+    }
+
+    function somUltimoSegundo(urgente = false) { garantirAudioCtx(); tocarTom(urgente ? 920 : 740, 0.08, urgente ? 0.045 : 0.028, 'sine'); }
+
+    let _lapisLoop = null;
+    let _lapisStopTimer = null;
+    function somLapisSuave() {
+      clearTimeout(_lapisStopTimer);
+      _lapisStopTimer = null;
+      if (_lapisLoop && _lapisLoop.gain) {
+        try { _lapisLoop.gain.gain.value = 0; } catch (_) {}
+      }
+    }
+
+    function somCompartilhar() { garantirAudioCtx(); tocarTom(587.33, 0.11, 0.04, 'sine', null, 0); tocarTom(880, 0.18, 0.045, 'triangle', null, 0.09); }
+    function somSeguir() { garantirAudioCtx(); tocarTom(523.25, 0.1, 0.038, 'sine', null, 0); tocarTom(659.25, 0.1, 0.038, 'sine', null, 0.08); tocarTom(783.99, 0.18, 0.042, 'sine', null, 0.16); }
+    function somHeartMe() { garantirAudioCtx(); tocarTom(440, 0.14, 0.045, 'triangle', 660, 0); tocarTom(660, 0.22, 0.048, 'sine', 880, 0.11); }
+    function somMoedaPresente() { garantirAudioCtx(); tocarTom(987.77, 0.09, 0.04, 'sine', null, 0); tocarTom(1318.51, 0.2, 0.042, 'sine', null, 0.07); }
+    function somAcertoPalpite() { garantirAudioCtx(); tocarTom(523.25, 0.1, 0.045, 'triangle', null, 0); tocarTom(659.25, 0.1, 0.045, 'triangle', null, 0.08); tocarTom(1046.5, 0.24, 0.05, 'sine', null, 0.16); }
+
+    function tickMusica() {
+      if (!musicaTocando) return;
+      const faixa = FAIXAS_MUSICA[0];
+      const batida = 60 / faixa.bpm;
+      const comp = Math.floor(passoMusica / 4) % faixa.acordes.length;
+      const tempo = passoMusica % 4;
+      tocarTom(faixa.acordes[comp][0] * 0.5, batida * 0.8, 0.032, 'sine', null, 0, true);
+      tocarTom(faixa.melodia[comp][tempo], batida * 0.65, 0.018, 'sine', null, 0, true);
+      passoMusica++;
+      timerMusica = setTimeout(tickMusica, batida * 1000);
+    }
+
+    function alternarMusica() {
+      garantirAudioCtx();
+      musicaTocando = !musicaTocando;
+      if (musicaTocando) { clearTimeout(timerMusica); passoMusica = 0; tickMusica(); }
+      else clearTimeout(timerMusica);
+      el.btnPlayPause.textContent = musicaTocando ? '⏸ Pause' : '▶ Play';
+      el.btnPlayPause.classList.toggle('ativo', musicaTocando);
+    }
+    function proximaMusica() { alternarMusica(); }
+    function musicaAnterior() { alternarMusica(); }
+
+    function dispararPopUp(icone, texto, tipoClasse = '') {
+      if (!el.notifContainer) return;
+      const chavePopup = `${tipoClasse}|${texto}`;
+      const agoraPopup = Date.now();
+      if (window.__ultimoPopupKey === chavePopup && (agoraPopup - (window.__ultimoPopupTs || 0)) < 2500) return;
+      window.__ultimoPopupKey = chavePopup;
+      window.__ultimoPopupTs = agoraPopup;
+      while (el.notifContainer.children.length >= 1) el.notifContainer.firstElementChild.remove();
+      const card = document.createElement('div');
+      card.className = `popup-notificacao ${tipoClasse}`.trim();
+      card.textContent = `${icone} ${texto}`;
+      el.notifContainer.appendChild(card);
+      setTimeout(() => { card.classList.add('saindo'); setTimeout(() => card.remove(), 260); }, 2400);
+    }
+
+    function notificarCompartilhamento(u) { dispararPopUp('🚀', `${formatarArroba(u)} compartilhou`, 'tipo-share'); somCompartilhar(); }
+    function notificarSeguidor(u) { dispararPopUp('💖', `${formatarArroba(u)} seguiu`, 'tipo-follow'); somSeguir(); }
+    function notificarHeartMe(u, q = 1) { dispararPopUp('🧡', `${formatarArroba(u)} Heart Me${Number(q) > 1 ? ' x' + q : ''}`, 'tipo-heartme'); somHeartMe(); }
+
+    const fonteDesenhos = (typeof BANCO_DESENHOS !== 'undefined' && Array.isArray(BANCO_DESENHOS) && BANCO_DESENHOS.length)
+      ? BANCO_DESENHOS
+      : [{ nome: "Desenho", dica: "Aguardando desenhos.js", partes: [] }];
+
+    const BANCO_DESENHOS_NORMALIZADO = fonteDesenhos.map((item) => {
+      const nome = item.resposta || item.nome || "Desenho";
+      const tema = item.tema || item.dica || "Adivinhe o desenho";
+      const passos = Array.isArray(item.passos) ? item.passos : (Array.isArray(item.partes) ? item.partes.map((p) => {
+        if (p.tipo === "circulo") return { tipo: "circFill", x: p.x, y: p.y, r: p.r, fill: p.cor };
+        if (p.tipo === "elipse") return { tipo: "elipseFill", x: p.x, y: p.y, rx: p.rx, ry: p.ry, fill: p.cor };
+        if (p.tipo === "retangulo") return { tipo: "retFill", x: p.x, y: p.y, largura: p.largura, altura: p.altura, fill: p.cor };
+        if (p.tipo === "triangulo") return { tipo: "traco", cor: p.cor, fill: p.cor, larg: 2, pts: [[p.x1, p.y1], [p.x2, p.y2], [p.x3, p.y3], [p.x1, p.y1]] };
+        if (p.tipo === "linha") return { tipo: "traco", cor: p.cor, larg: p.largura || 3, pts: [[p.x1, p.y1], [p.x2, p.y2]] };
+        return p;
+      }) : []);
+      return { ...item, resposta: nome, exibicao: item.exibicao || nome, tema, passos };
+    });
+
+    let filaDesenhos = [], ultimoDesenhoResposta = null, desenhoAtual = null;
+    let tempoRestante = TEMPO_RODADA_SEGUNDOS, ultimoProgressoDesenho = 0;
+    let intervaloContagem = null, intervaloRodada = null, intervaloPodio = null, animacaoFrame = null;
+    let rodadaAtiva = false, aguardandoProximoNoPodio = false, inicioDesenhoTimestamp = 0;
+    let vencedoresRodada = [], avataresUsuarios = {}, vitoriasPrimeiroLugar = {}, curtidasTap = {}, moedasEnviadas = {};
+    let streamCamera = null, lenteAtual = 'user', cameraExpandida = false, ultimoToqueCameraMs = 0, timerToqueSimples = null;
+
+    function entrarFullscreenSeguro() { const alvo = document.documentElement; if (!document.fullscreenElement && alvo.requestFullscreen) alvo.requestFullscreen().catch(() => {}); }
+    function sairFullscreenSeguro() { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); }
+
+    function construirFilaAleatoria() {
+      const indices = BANCO_DESENHOS_NORMALIZADO.map((_, i) => i);
+      for (let i = indices.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [indices[i], indices[j]] = [indices[j], indices[i]]; }
+      filaDesenhos = indices;
+    }
+
+    function pegarProximoDesenho() {
+      if (!filaDesenhos.length) construirFilaAleatoria();
+      const escolhido = BANCO_DESENHOS_NORMALIZADO[filaDesenhos.shift()];
+      ultimoDesenhoResposta = escolhido.resposta;
+      return escolhido;
+    }
+
+    function formatarNumeroCurto(n) { return n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace('.', ',') + 'k' : String(n); }
+
+    function renderListaHudMini(alvo, mapa, sufixo, vazioMsg, cor) {
+      const top = Object.entries(mapa).filter(([, q]) => q > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      if (!top.length) { alvo.innerHTML = `<div class="cam-hud-vazio">${vazioMsg}</div>`; return; }
+      const med = ['👑', '🥈', '🥉'];
+      alvo.innerHTML = top.map(([u, q], i) => `
+        <div class="cam-hud-linha">
+          <div class="cam-hud-linha-esq"><span>${med[i]}</span><span class="cam-hud-arroba">${formatarArroba(u)}</span></div>
+          <span class="cam-hud-pts" style="color:${cor}">${formatarNumeroCurto(q)}${sufixo}</span>
+        </div>
+      `).join('');
+    }
+
+    function sincronizarHudCompleta() {
+      if (!cameraExpandida) return;
+      if (desenhoAtual) {
+        el.hudTema.textContent = desenhoAtual.tema;
+        desenharEmContexto(hudCtx, hudCanvas, desenhoAtual, ultimoProgressoDesenho, true);
+        montarBarrinhasHud(desenhoAtual.exibicao, aguardandoProximoNoPodio);
+      }
+      el.hudTimer.textContent = formatarTempo(tempoRestante);
+      if (el.hudMoedasWrap && el.moedasCardPrincipal) {
+        const clone = el.moedasCardPrincipal.cloneNode(true);
+        clone.removeAttribute('id');
+        el.hudMoedasWrap.innerHTML = '';
+        el.hudMoedasWrap.appendChild(clone);
+      }
+      renderListaHudMini(el.hudLista1o, vitoriasPrimeiroLugar, 'x', 'Sem 1ºs', '#fde047');
+      renderListaHudMini(el.hudListaTap, curtidasTap, '', 'Sem taps', '#fda4af');
+    }
+
+    function setCameraExpandida(expandir) {
+      cameraExpandida = expandir;
+      el.areaCamera.classList.toggle('cam-expandida', cameraExpandida);
+      if (cameraExpandida) { entrarFullscreenSeguro(); sincronizarHudCompleta(); } else sairFullscreenSeguro();
+    }
+
+    async function alternarExpandirCamera() { if (!streamCamera) { await ligarCamera(lenteAtual); if (!streamCamera) return; } setCameraExpandida(!cameraExpandida); }
+
+    function tratarToqueCamera(event) {
+      if (event) event.preventDefault();
+      garantirAudioCtx();
+      const agora = Date.now();
+      const duplo = (agora - ultimoToqueCameraMs) <= 320;
+      ultimoToqueCameraMs = agora;
+      if (duplo) { clearTimeout(timerToqueSimples); timerToqueSimples = null; alternarExpandirCamera(); return; }
+      clearTimeout(timerToqueSimples);
+      timerToqueSimples = setTimeout(() => { timerToqueSimples = null; if (!streamCamera) ligarCamera(lenteAtual); else if (!cameraExpandida) desligarCamera(); }, 240);
+    }
+
+    async function ligarCamera(lente = 'user') {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        el.cameraStatus.textContent = 'Câmera indisponível';
+        return;
+      }
+      if (streamCamera) {
+        streamCamera.getTracks().forEach(t => t.stop());
+        streamCamera = null;
+      }
+      let stream = null;
+      const tentativas = [
+        {
+          video: {
+            facingMode: lente,
+            width: { ideal: 1280, max: 1280 },
+            height: { ideal: 720, max: 720 },
+            frameRate: { ideal: 30, max: 30 }
+          },
+          audio: false
+        },
+        {
+          video: {
+            facingMode: { ideal: lente },
+            width: { ideal: 1280, max: 1280 },
+            height: { ideal: 720, max: 720 }
+          },
+          audio: false
+        },
+        { video: { facingMode: lente }, audio: false },
+        { video: { facingMode: { ideal: lente } }, audio: false },
+        { video: true, audio: false }
+      ];
+      for (const constraints of tentativas) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia(constraints);
+          if (stream) break;
+        } catch {}
+      }
+      if (!stream) {
+        el.cameraStatus.textContent = 'Sem permissão de câmera';
+        return;
+      }
+      streamCamera = stream;
+      const video = el.videoCamera;
+      video.srcObject = null;
+      video.muted = true;
+      video.playsInline = true;
+      video.setAttribute('playsinline', '');
+      video.setAttribute('webkit-playsinline', '');
+      video.classList.toggle('espelhado', lente === 'user');
+      video.style.display = 'block';
+      video.style.opacity = '1';
+      video.srcObject = stream;
+      el.cameraPlaceholder.style.display = 'none';
+      el.areaCamera.classList.add('cam-ativa');
+
+      video.onloadedmetadata = () => {
+        video.play().catch(() => {});
+      };
+      try {
+        await video.play();
+      } catch {}
+    }
+
+    function desligarCamera() {
+      clearTimeout(timerToqueSimples); setCameraExpandida(false);
+      if (streamCamera) { streamCamera.getTracks().forEach(t => t.stop()); streamCamera = null; }
+      el.videoCamera.srcObject = null;
+      el.areaCamera.classList.remove('cam-ativa'); el.videoCamera.style.display = 'none'; el.cameraPlaceholder.style.display = 'flex';
+    }
+
+    function normalizarTexto(txt) { return String(txt || '').normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase(); }
+
+    function montarBarrinhas(palavraExibicao, revelar = false) {
+      el.palavraSlots.innerHTML = '';
+      for (const ch of palavraExibicao) {
+        if (ch === ' ' || ch === '-') { const esp = document.createElement('div'); esp.className = 'espaco-palavra'; if (ch === '-') esp.textContent = '-'; el.palavraSlots.appendChild(esp); }
+        else { const slot = document.createElement('div'); slot.className = 'letra-slot' + (revelar ? ' revelada' : ''); slot.textContent = revelar ? ch : ''; el.palavraSlots.appendChild(slot); }
+      }
+      montarBarrinhasHud(palavraExibicao, revelar);
+    }
+
+    function montarBarrinhasHud(palavraExibicao, revelar = false) {
+      el.hudLetras.innerHTML = '';
+      for (const ch of palavraExibicao) {
+        if (ch === ' ' || ch === '-') { const esp = document.createElement('div'); esp.className = 'cam-hud-espaco'; if (ch === '-') esp.textContent = '-'; el.hudLetras.appendChild(esp); }
+        else { const slot = document.createElement('div'); slot.className = 'cam-hud-letra' + (revelar ? ' revelada' : ''); slot.textContent = revelar ? ch : ''; el.hudLetras.appendChild(slot); }
+      }
+    }
+
+    function renderListaRanking(alvo, mapa, icones, corValor, vazioMsg) {
+      const top = Object.entries(mapa).filter(([, q]) => q > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      if (!top.length) { alvo.innerHTML = `<div class="rank-item vazio">${vazioMsg}</div>`; return; }
+      alvo.innerHTML = top.map(([u, q], i) => `
+        <div class="rank-item">
+          <div class="rank-esq"><span>${icones[i]}</span><span class="rank-nome">${u}</span></div>
+          <span style="color:${corValor};font-weight:800">${q}</span>
+        </div>
+      `).join('');
+    }
+
+    function atualizarRankingsUI() {
+      renderListaRanking(el.rankingCampeoes, vitoriasPrimeiroLugar, ['👑', '🥈', '🥉'], '#fde047', 'Sem 1ºs ainda');
+      const tapsCurtos = Object.fromEntries(Object.entries(curtidasTap).map(([k, v]) => [k, formatarNumeroCurto(v)]));
+      renderListaRanking(el.rankingTaps, tapsCurtos, ['👑', '🥈', '🥉'], '#fb7185', 'Sem taps ainda');
+      const topMoedas = Object.entries(moedasEnviadas).filter(([, q]) => q > 0).sort((a, b) => b[1] - a[1]);
+      if (!topMoedas.length) { el.moedasArroba.textContent = 'Aguardando presentes...'; el.moedasQtd.textContent = '0'; el.moedasAvatar.textContent = '?'; }
+      else { const [lider, qtd] = topMoedas[0]; el.moedasArroba.textContent = lider; el.moedasQtd.textContent = formatarNumeroCurto(qtd); el.moedasAvatar.innerHTML = renderAvatarHtml(lider, inicialAvatar(lider)); }
+      sincronizarHudCompleta();
+    }
+
+    function renderizarPodioNoQuadro() {
+      el.podioPalavra.textContent = desenhoAtual ? `Resposta: ${desenhoAtual.exibicao}` : '';
+      const cols = [
+        { pos: '2º', classe: 'segundo', coroa: '🥈', p: vencedoresRodada[1] || null },
+        { pos: '1º', classe: 'primeiro', coroa: '👑', p: vencedoresRodada[0] || null },
+        { pos: '3º', classe: 'terceiro', coroa: '🥉', p: vencedoresRodada[2] || null }
+      ];
+      el.podioArena.innerHTML = cols.map(c => c.p ? `
+        <div class="podio-coluna ${c.classe}">
+          <div class="podio-coroa">${c.coroa}</div>
+          <div class="podio-avatar">${(function(){const k=String(c.p.usuario||'').trim();const kl=k.replace(/^@/,'').toLowerCase();if(c.p.avatarUrl){avataresUsuarios[k]=avataresUsuarios[k]||c.p.avatarUrl;avataresUsuarios[kl]=avataresUsuarios[kl]||c.p.avatarUrl;avataresUsuarios['@'+kl]=avataresUsuarios['@'+kl]||c.p.avatarUrl;}return renderAvatarHtml(c.p.usuario, inicialAvatar(c.p.usuario));})()}</div>
+          <div class="podio-arroba">${c.p.usuario}</div>
+          <div class="podio-degrau"><span>${c.pos}</span><span class="podio-tempo">${c.p.tempo}s</span></div>
+        </div>
+      ` : `<div class="podio-coluna ${c.classe}"><div class="podio-coroa">${c.coroa}</div><div class="podio-degrau">${c.pos}</div></div>`).join('');
+      el.podioTela.classList.add('visivel');
+    }
+
+    function processarCurtidaTikTok(u, q = 1) { curtidasTap[formatarArroba(u)] = (curtidasTap[formatarArroba(u)] || 0) + Math.max(1, Number(q) || 1); atualizarRankingsUI(); }
+    function processarMoedasTikTok(u, m = 1) { moedasEnviadas[formatarArroba(u)] = (moedasEnviadas[formatarArroba(u)] || 0) + Math.max(1, Number(m) || 1); somMoedaPresente(); atualizarRankingsUI(); }
+    function processarComentarioChat(u, msg) {
+      if (!rodadaAtiva || !desenhoAtual) return;
+      const arroba = formatarArroba(u);
+      if (vencedoresRodada.some(v => v.usuario === arroba)) return;
+      if (normalizarTexto(msg).includes(normalizarTexto(desenhoAtual.resposta))) {
+        const ehPrimeiro = vencedoresRodada.length === 0;
+        vencedoresRodada.push({ usuario: arroba, tempo: Math.max(0, TEMPO_RODADA_SEGUNDOS - tempoRestante), avatarUrl: avataresUsuarios[arroba] || avataresUsuarios[String(arroba || '').replace(/^@/, '').toLowerCase()] || '' });
+        somAcertoPalpite();
+        if (typeof window.fonsecaNotificarAcerto === 'function') { window.fonsecaNotificarAcerto(arroba, vencedoresRodada.length); }
+        if (ehPrimeiro) { vitoriasPrimeiroLugar[arroba] = (vitoriasPrimeiroLugar[arroba] || 0) + 1; sincronizarHudCompleta(); }
+      }
+    }
+
+    function ehPresenteHeartMe(payload) { const n = String(payload.giftName || payload.gift_name || payload.name || payload.presente || '').trim().toLowerCase(); return n === 'heart me' || n.includes('heart me'); }
+
+    function processarEventoTikTok(raw) {
+      if (!raw || typeof raw !== 'object') return;
+      const data = raw.data && typeof raw.data === 'object' ? raw.data : raw;
+      const tipo = String(raw.type || raw.event || data.type || data.event || '').toLowerCase();
+      const usuario = data.uniqueId || data.username || data.usuario || data.user || '@espectador';
+      registrarAvatar(usuario, (typeof payload !== 'undefined' && payload) ? Object.assign({}, raw, payload) : raw);
+      if (tipo === 'share' || tipo === 'compartilhar') return notificarCompartilhamento(usuario);
+      if (tipo === 'follow' || tipo === 'seguir') return notificarSeguidor(usuario);
+      if (tipo === 'heartme' || tipo === 'subscribe') return notificarHeartMe(usuario, data.repeatCount || 1);
+      if (tipo === 'gift' || tipo === 'presente') {
+        const rep = Math.max(1, Number(data.repeatCount || data.count || 1) || 1);
+        const dia = Number(data.diamondCount || data.coins || 0) || 0;
+        if (ehPresenteHeartMe(data) || ehPresenteHeartMe(raw)) notificarHeartMe(usuario, rep);
+        if ((data.repeatEnd ?? true) && dia > 0) processarMoedasTikTok(usuario, dia * rep);
+        else atualizarRankingsUI();
+        return;
+      }
+      if (tipo === 'like' || tipo === 'tap' || tipo === 'curtida') return processarCurtidaTikTok(usuario, data.likeCount || data.count || 1);
+      if (tipo === 'chat' || tipo === 'comment' || tipo === 'comentario') return processarComentarioChat(usuario, data.comment || data.message || data.text || '');
+    }
+
+    let socketBridge = null, reconectarBridgeTimer = null;
+    function conectarBridgeAppJs(wsUrl) {
+      const alvo = wsUrl || window.FONSECA_APP_WS_URL || '';
+      clearTimeout(reconectarBridgeTimer);
+      const candidatos = alvo ? [alvo] : ['ws://127.0.0.1:8765', 'ws://localhost:8765'];
+      let idx = 0;
+      const tentar = () => {
+        if (idx >= candidatos.length) { reconectarBridgeTimer = setTimeout(() => conectarBridgeAppJs(alvo), 12000); return; }
+        try {
+          const ws = new WebSocket(candidatos[idx++]);
+          ws.onopen = () => { socketBridge = ws; el.bridgeStatus.textContent = 'Live Fonseca • app.js ON'; el.bridgeStatus.style.color = '#4ade80'; };
+          ws.onmessage = (ev) => { try { processarEventoTikTok(JSON.parse(ev.data)); } catch {} };
+          ws.onclose = () => { if (socketBridge === ws) socketBridge = null; tentar(); };
+        } catch { tentar(); }
+      };
+      tentar();
+    }
+
+    window.FonsecaLiveBridge = { onShare: notificarCompartilhamento, onFollow: notificarSeguidor, onHeartMe: notificarHeartMe, onLike: processarCurtidaTikTok, onGift: (u, m, g) => { if (ehPresenteHeartMe({ giftName: g })) notificarHeartMe(u, 1); processarMoedasTikTok(u, m); }, onChat: processarComentarioChat, onRawEvent: processarEventoTikTok, connect: conectarBridgeAppJs };
+    window.addEventListener('message', (e) => { if (e?.data) processarEventoTikTok(typeof e.data === 'string' ? JSON.parse(e.data) : e.data); });
+    window.addEventListener('tiktok:event', (e) => processarEventoTikTok(e.detail));
+
+    function pontoBezier(s, t) { const u = 1 - t, tt = t * t, uu = u * u; return { x: uu * u * s.x0 + 3 * uu * t * s.cx1 + 3 * u * tt * s.cx2 + tt * t * s.x, y: uu * u * s.y0 + 3 * uu * t * s.cy1 + 3 * u * tt * s.cy2 + tt * t * s.y }; }
+    function desenharPontaLapis(targetCtx, x, y, cor = '#fde047') { targetCtx.save(); targetCtx.beginPath(); targetCtx.arc(x, y, 4.2, 0, Math.PI * 2); targetCtx.fillStyle = cor; targetCtx.fill(); targetCtx.lineWidth = 1.5; targetCtx.strokeStyle = '#070b12'; targetCtx.stroke(); targetCtx.restore(); }
+
+    function executarPassoNoContexto(targetCtx, passo, fracao, mostrarPonta = false) {
+      if (!passo || fracao <= 0) return null;
+      targetCtx.save(); targetCtx.lineCap = 'round'; targetCtx.lineJoin = 'round';
+      targetCtx.scale(targetCtx.canvas.width / 400, targetCtx.canvas.height / 360);
+      let ponta = null;
+      if (passo.tipo === 'bezier' && passo.segs?.length) {
+        const totalSegs = passo.segs.length, ativos = fracao * totalSegs, corTraco = passo.stroke || passo.fill || '#f8fafc';
+        targetCtx.beginPath(); targetCtx.moveTo(passo.segs[0].x0, passo.segs[0].y0);
+        for (let i = 0; i < totalSegs; i++) {
+          const s = passo.segs[i];
+          if (ativos >= i + 1) { targetCtx.bezierCurveTo(s.cx1, s.cy1, s.cx2, s.cy2, s.x, s.y); ponta = { x: s.x, y: s.y }; }
+          else if (ativos > i) { const subT = ativos - i; for (let k = 1; k <= 18; k++) { const p = pontoBezier(s, (k / 18) * subT); targetCtx.lineTo(p.x, p.y); ponta = p; } break; }
+        }
+        targetCtx.strokeStyle = corTraco; targetCtx.lineWidth = passo.larg || 2.5; targetCtx.stroke();
+        if (fracao >= 0.999 && passo.fill) { targetCtx.closePath(); targetCtx.fillStyle = passo.fill; targetCtx.globalAlpha = 0.92; targetCtx.fill(); targetCtx.globalAlpha = 1; }
+      } else if (passo.tipo === 'circFill') {
+        const ang = Math.PI * 2 * fracao, cor = passo.stroke || passo.fill || '#f8fafc';
+        targetCtx.beginPath(); targetCtx.arc(passo.x, passo.y, passo.r, -Math.PI / 2, -Math.PI / 2 + ang);
+        targetCtx.strokeStyle = cor; targetCtx.lineWidth = passo.larg || 2.5; targetCtx.stroke();
+        if (fracao >= 0.999 && passo.fill) { targetCtx.fillStyle = passo.fill; targetCtx.fill(); }
+        ponta = { x: passo.x + Math.cos(-Math.PI / 2 + ang) * passo.r, y: passo.y + Math.sin(-Math.PI / 2 + ang) * passo.r };
+      } else if (passo.tipo === 'elipseFill') {
+        const ang = Math.PI * 2 * fracao, cor = passo.stroke || passo.fill || '#f8fafc';
+        targetCtx.beginPath(); targetCtx.ellipse(passo.x, passo.y, passo.rx, passo.ry, 0, -Math.PI / 2, -Math.PI / 2 + ang);
+        targetCtx.strokeStyle = cor; targetCtx.lineWidth = passo.larg || 2.5; targetCtx.stroke();
+        if (fracao >= 0.999 && passo.fill) { targetCtx.fillStyle = passo.fill; targetCtx.fill(); }
+        ponta = { x: passo.x + Math.cos(-Math.PI / 2 + ang) * passo.rx, y: passo.y + Math.sin(-Math.PI / 2 + ang) * passo.ry };
+      } else if (passo.tipo === 'retFill') {
+        const perim = (passo.largura + passo.altura) * 2; let dist = perim * fracao; const cor = passo.stroke || passo.fill || '#f8fafc';
+        targetCtx.beginPath(); targetCtx.moveTo(passo.x, passo.y); ponta = { x: passo.x, y: passo.y };
+        const lados = [[passo.x + passo.largura, passo.y, passo.largura],[passo.x + passo.largura, passo.y + passo.altura, passo.altura],[passo.x, passo.y + passo.altura, passo.largura],[passo.x, passo.y, passo.altura]];
+        for (const [lx, ly, len] of lados) {
+          if (dist >= len) { targetCtx.lineTo(lx, ly); ponta = { x: lx, y: ly }; dist -= len; }
+          else { const f = len > 0 ? dist / len : 0; ponta = { x: ponta.x + (lx - ponta.x) * f, y: ponta.y + (ly - ponta.y) * f }; targetCtx.lineTo(ponta.x, ponta.y); break; }
+        }
+        targetCtx.strokeStyle = cor; targetCtx.lineWidth = passo.larg || 2.5; targetCtx.stroke();
+        if (fracao >= 0.999 && passo.fill) { targetCtx.fillStyle = passo.fill; targetCtx.fillRect(passo.x, passo.y, passo.largura, passo.altura); }
+      } else if (passo.tipo === 'traco' && passo.pts?.length >= 2) {
+        const pts = passo.pts, lens = []; let totalLen = 0;
+        for (let i = 0; i < pts.length - 1; i++) { const d = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); lens.push(d); totalLen += d; }
+        let alvoDist = totalLen * fracao; targetCtx.beginPath(); targetCtx.moveTo(pts[0][0], pts[0][1]); ponta = { x: pts[0][0], y: pts[0][1] };
+        for (let i = 0; i < lens.length; i++) {
+          if (alvoDist >= lens[i]) { targetCtx.lineTo(pts[i + 1][0], pts[i + 1][1]); ponta = { x: pts[i + 1][0], y: pts[i + 1][1] }; alvoDist -= lens[i]; }
+          else { const f = lens[i] > 0 ? alvoDist / lens[i] : 0; ponta = { x: pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, y: pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f }; targetCtx.lineTo(ponta.x, ponta.y); break; }
+        }
+        targetCtx.strokeStyle = passo.cor || passo.fill || '#f8fafc'; targetCtx.lineWidth = passo.larg || 3; targetCtx.stroke();
+        if (fracao >= 0.999 && passo.fill) { targetCtx.closePath(); targetCtx.fillStyle = passo.fill; targetCtx.fill(); }
+      }
+      if (mostrarPonta && ponta && fracao < 0.999) desenharPontaLapis(targetCtx, ponta.x, ponta.y, passo.cor || passo.stroke || '#fde047');
+      targetCtx.restore();
+      return ponta;
+    }
+
+    function desenharEmContexto(targetCtx, targetCanvas, desenho, progresso, preencherFundo = false) {
+      targetCtx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+      if (preencherFundo) { targetCtx.fillStyle = typeof preencherFundo === 'string' ? preencherFundo : 'rgba(9, 14, 26, 0.14)'; targetCtx.fillRect(0, 0, targetCanvas.width, targetCanvas.height); }
+      const passos = desenho?.passos || [];
+      if (!passos.length) return;
+      const vis = progresso * passos.length, idxAtual = Math.min(passos.length - 1, Math.floor(vis));
+      for (let i = 0; i < idxAtual; i++) executarPassoNoContexto(targetCtx, passos[i], 1, false);
+      executarPassoNoContexto(targetCtx, passos[idxAtual], progresso >= 1 ? 1 : (vis - idxAtual), rodadaAtiva && !jogoPausadoPorPlacar && progresso < 1);
+    }
+
+    function desenharProgresso(desenho, progresso) {
+      ultimoProgressoDesenho = progresso;
+      desenharEmContexto(ctx, canvas, desenho, progresso, false);
+      if (cameraExpandida) desenharEmContexto(hudCtx, hudCanvas, desenho, progresso, false);
+      if (rodadaAtiva && !jogoPausadoPorPlacar && progresso > 0 && progresso < 1) somLapisSuave();
+    }
+
+    function loopDesenho() {
+      if (!rodadaAtiva || jogoPausadoPorPlacar || !desenhoAtual) return;
+      const p = Math.min(1, (Date.now() - inicioDesenhoTimestamp) / DURACAO_DESENHO_MS);
+      desenharProgresso(desenhoAtual, p);
+      if (p < 1) animacaoFrame = requestAnimationFrame(loopDesenho);
+    }
+
+    function formatarTempo(seg) { return `${String(Math.floor(seg / 60)).padStart(2, '0')}:${String(seg % 60).padStart(2, '0')}`; }
+    function atualizarTempoUI() {
+      const txt = formatarTempo(tempoRestante);
+      el.timerTexto.textContent = txt;
+      el.timerTexto.classList.toggle('urgente', rodadaAtiva && tempoRestante <= 10);
+      if (cameraExpandida) el.hudTimer.textContent = txt;
+    }
+
+    function limparLoopsJogo() { clearInterval(intervaloContagem); clearInterval(intervaloRodada); clearInterval(intervaloPodio); cancelAnimationFrame(animacaoFrame); }
+
+    function abrirPodioFixo() {
+      if (aguardandoProximoNoPodio) return;
+      limparLoopsJogo(); rodadaAtiva = false; contagemInicialAtiva = false; aguardandoProximoNoPodio = true;
+      if (desenhoAtual) { desenharProgresso(desenhoAtual, 1); montarBarrinhas(desenhoAtual.exibicao, true); }
+      atualizarRankingsUI(); el.overlay.classList.add('oculto'); renderizarPodioNoQuadro();
+      el.btnProximo.textContent = '⏭️ Pular Pódio Agora';
+      let r = TEMPO_PODIO_SEGUNDOS;
+      restantePodioPausado = r;
+      el.podioAviso.textContent = `Próximo desenho em ${r}s...`;
+      intervaloPodio = setInterval(() => {
+        r--;
+        restantePodioPausado = r;
+        if (r > 0) el.podioAviso.textContent = `Próximo desenho em ${r}s...`;
+        else { clearInterval(intervaloPodio); restantePodioPausado = null; iniciarNovoDesenho(); }
+      }, 1000);
+    }
+
+    function solicitarProximoDesenho() { if (aguardandoProximoNoPodio) iniciarNovoDesenho(); else abrirPodioFixo(); }
+
+    window.__fonsecaPularPodio = function() { try { clearInterval(intervaloPodio); } catch(_) {} restantePodioPausado = null; iniciarNovoDesenho(); };
+    function iniciarNovoDesenho() {
+      limparLoopsJogo(); rodadaAtiva = false; aguardandoProximoNoPodio = false; restantePodioPausado = null;
+      el.podioTela.classList.remove('visivel'); el.btnProximo.textContent = '⏭️ Próximo Desenho';
+      vencedoresRodada = []; desenhoAtual = pegarProximoDesenho();
+      el.temaTexto.textContent = desenhoAtual.tema;
+      if (cameraExpandida) el.hudTema.textContent = desenhoAtual.tema;
+      tempoRestante = TEMPO_RODADA_SEGUNDOS; ultimoProgressoDesenho = 0; atualizarTempoUI();
+      desenharProgresso(desenhoAtual, 0); montarBarrinhas(desenhoAtual.exibicao, false);
+      let c = 3;
+      contagemInicialAtiva = true;
+      restanteContagemPausado = c;
+      el.overlaySub.textContent = "O desenho vai começar em"; el.overlayPrincipal.textContent = c; el.overlay.classList.remove('oculto');
+      somContagem(false);
+      intervaloContagem = setInterval(() => {
+        c--;
+        restanteContagemPausado = c;
+        if (c >= 1) { el.overlayPrincipal.textContent = c; somContagem(false); }
+        else { clearInterval(intervaloContagem); contagemInicialAtiva = false; el.overlaySub.textContent = "Valendo!"; el.overlayPrincipal.textContent = "Vamos lá!"; somContagem(true); setTimeout(() => { el.overlay.classList.add('oculto'); comecarDesenho(); }, 450); }
+      }, 1000);
+    }
+
+    function comecarDesenho() {
+      rodadaAtiva = true; inicioDesenhoTimestamp = Date.now(); loopDesenho();
+      intervaloRodada = setInterval(() => { tempoRestante--; atualizarTempoUI(); if (rodadaAtiva && tempoRestante > 0 && tempoRestante <= 10) somUltimoSegundo(tempoRestante <= 3); if (tempoRestante <= 0) abrirPodioFixo(); }, 1000);
+    }
+
+    function enviarPalpiteTeste() { if (!el.inputPalpite.value.trim()) return; processarComentarioChat(el.inputUsuario.value, el.inputPalpite.value); el.inputPalpite.value = ''; }
+    function enviarTapTeste(q = 25) { processarCurtidaTikTok(el.inputUsuario.value, q); }
+    function enviarMoedaTeste(q = 100) { processarMoedasTikTok(el.inputUsuario.value, q); }
+    function enviarShareTeste() { notificarCompartilhamento(el.inputUsuario.value); }
+    function enviarFollowTeste() { notificarSeguidor(el.inputUsuario.value); }
+    function enviarHeartMeTeste() { notificarHeartMe(el.inputUsuario.value, 1); }
+    el.inputPalpite.addEventListener('keypress', (e) => { if (e.key === 'Enter') enviarPalpiteTeste(); });
+
+    atualizarPlacarUI(); atualizarRankingsUI(); construirFilaAleatoria(); iniciarNovoDesenho(); conectarBridgeAppJs();
+
+    (function () {
+      const BRIDGE_BASE = window.FONSECA_APP_HTTP_URL || 'http://127.0.0.1:3000';
+      const STREAM_URL = `${BRIDGE_BASE.replace(/\/$/, '')}/api/stream`;
+      let es = null;
+      let retryTimer = null;
+
+      function setStatus(texto, cor) {
+        const elStatus =
+          document.getElementById('bridge-status') ||
+          document.querySelector('[data-bridge-status]') ||
+          Array.from(document.querySelectorAll('*')).find((n) =>
+            /LIVE FONSECA\s*•\s*BRIDGE/i.test(n.textContent || '') && n.children.length === 0
+          );
+        if (elStatus) {
+          elStatus.textContent = texto;
+          elStatus.style.color = cor;
+        }
+      }
+
+      function despachar(payload) {
+        if (!payload || typeof payload !== 'object') return;
+        const usuario = payload.uniqueId || payload.username || payload.usuario || payload.user || '@espectador';
+        registrarAvatar(usuario, payload);
+
+        if (typeof window.processarEventoTikTok === 'function') {
+          window.processarEventoTikTok(payload);
+        }
+        const api = window.FonsecaLiveBridge;
+        if (api) {
+          if (payload.type === 'like' && typeof api.onLike === 'function') {
+            api.onLike(usuario, payload.likeCount || 1);
+          } else if (payload.type === 'gift' && typeof api.onGift === 'function') {
+            api.onGift(usuario, payload.diamondCount || 0, payload.giftName || '');
+          } else if (payload.type === 'chat' && typeof api.onChat === 'function') {
+            api.onChat(usuario, payload.comment || payload.message || payload.text || '');
+          } else if (payload.type === 'share' && typeof api.onShare === 'function') {
+            api.onShare(usuario);
+          } else if (payload.type === 'follow' && typeof api.onFollow === 'function') {
+            api.onFollow(usuario);
+          }
+        }
+        window.dispatchEvent(new CustomEvent('tiktok:event', { detail: payload }));
+        window.postMessage({ source: 'fonseca-bridge', payload }, '*');
+      }
+
+      function conectar() {
+        clearTimeout(retryTimer);
+        try {
+          if (es) es.close();
+          es = new EventSource(STREAM_URL);
+
+          es.onopen = () => setStatus('Live Fonseca • app.js ON', '#4ade80');
+
+          es.onmessage = (ev) => {
+            try {
+              const payload = JSON.parse(ev.data);
+              if (payload.type === 'bridge') {
+                setStatus(
+                  payload.state === 'connected'
+                    ? 'Live Fonseca • TikTok ON'
+                    : 'Live Fonseca • app.js ON',
+                  payload.state === 'connected' ? '#4ade80' : '#7dd3fc'
+                );
+                return;
+              }
+              despachar(payload);
+            } catch {}
+          };
+
+          es.onerror = () => {
+            setStatus('Live Fonseca • Reconectando', '#fbbf24');
+            es.close();
+            retryTimer = setTimeout(conectar, 3500);
+          };
+        } catch {
+          retryTimer = setTimeout(conectar, 4000);
+        }
+      }
+
+      window.conectarBridgeAppJs = conectar;
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', conectar);
+      } else {
+        conectar();
+      }
+    })();
+  
+    function atualizarBotaoFullscreen() {
+      const btn = document.getElementById("btn-fullscreen");
+      if (!btn) return;
+      const ativo = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      btn.classList.toggle("ativo", ativo);
+      btn.textContent = ativo ? "✕ Sair Tela" : "⛶ Tela Cheia";
+    }
+    function alternarTelaCheiaJogo() {
+      if (typeof garantirAudioCtx === "function") garantirAudioCtx();
+      const ativo = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      if (ativo) {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } else {
+        const alvo = document.documentElement;
+        if (alvo.requestFullscreen) alvo.requestFullscreen().catch(() => {});
+        else if (alvo.webkitRequestFullscreen) alvo.webkitRequestFullscreen();
+      }
+    }
+    document.addEventListener("fullscreenchange", atualizarBotaoFullscreen);
+    document.addEventListener("webkitfullscreenchange", atualizarBotaoFullscreen);
+  
+  
+    function alternarExtrasLive() {
+      const box = document.getElementById("live-container") || document.querySelector(".live-container");
+      const btn = document.getElementById("btn-extras-live");
+      if (!box) return;
+      const ativo = box.classList.toggle("mostrar-extras");
+      if (btn) {
+        btn.classList.toggle("ativo", ativo);
+        btn.textContent = ativo ? "Ocultar Controles" : "Controles";
+      }
+    }
+  
+  </script>
+<script id="fonseca-hud-v4-js">
+(function () {
+  function agruparColunaDireita() {
+    const hud = document.getElementById("cam-hud-full");
+    if (!hud) return;
+    const faixa = hud.querySelector(".cam-hud-faixa-superior");
+    const moedas = hud.querySelector("#hud-moedas-wrap, .cam-hud-moedas-wrap");
+    if (!faixa || !moedas) return;
+    let col = hud.querySelector(".fonseca-col-dir");
+    if (!col) {
+      col = document.createElement("div");
+      col.className = "fonseca-col-dir";
+      faixa.parentNode.insertBefore(col, faixa);
+    }
+    if (faixa.parentNode !== col) col.appendChild(faixa);
+    if (moedas.parentNode !== col) col.appendChild(moedas);
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", agruparColunaDireita);
+  } else {
+    agruparColunaDireita();
+  }
+})();
+</script>
+<script id="fonseca-moedas-faixa-js">
+(function () {
+  function fixMoedasFaixa() {
+    document.querySelectorAll(".cam-hud-full").forEach(function (hud) {
+      var topo = hud.querySelector(".cam-hud-topo");
+      var moedas = hud.querySelector("#hud-moedas-wrap, .cam-hud-moedas-wrap");
+      if (topo && moedas && moedas.parentElement !== hud) {
+        topo.insertAdjacentElement("afterend", moedas);
+      }
+    });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", fixMoedasFaixa);
+  } else {
+    fixMoedasFaixa();
+  }
+  var obs = new MutationObserver(fixMoedasFaixa);
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+
+
+
+<script id="fonseca-controles-hud-js">
+(function () {
+  function syncToggleLabel() {
+    var btn = document.getElementById("cam-dock-play");
+    var audio = document.querySelector("audio");
+    if (!btn || !audio) return;
+    btn.textContent = audio.paused ? "▶" : "⏸";
+  }
+  function bindDockPlay() {
+    var btn = document.getElementById("cam-dock-play");
+    if (!btn || btn.dataset.fonsecaToggleBound) return;
+    btn.dataset.fonsecaToggleBound = "1";
+    btn.addEventListener("click", function () {
+      setTimeout(function () {
+        if (typeof window.syncCamDockAudio === "function") window.syncCamDockAudio();
+        syncToggleLabel();
+      }, 40);
+    });
+    var audio = document.querySelector("audio");
+    if (audio && !audio.dataset.fonsecaDockSync) {
+      audio.dataset.fonsecaDockSync = "1";
+      ["play", "pause", "ended"].forEach(function (ev) {
+        audio.addEventListener(ev, syncToggleLabel);
+      });
+    }
+    syncToggleLabel();
+  }
+  function dispararProximo() {
+    if (typeof window.solicitarProximoDesenho === "function") {
+      window.solicitarProximoDesenho();
+      return;
+    }
+    var orig = document.getElementById("btn-proximo");
+    if (orig) orig.click();
+  }
+  function posicionarProximoNoDock() {
+    document.querySelectorAll(".fonseca-prox-cam-btn, .fonseca-prox-cam-wrap").forEach(function (el) {
+      el.remove();
+    });
+    var dock = document.getElementById("cam-dock-dir");
+    if (!dock) return;
+    var btn = document.getElementById("fonseca-prox-dock-btn");
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "fonseca-prox-dock-btn";
+      btn.className = "fonseca-prox-dock-btn";
+      btn.title = "Próximo desenho";
+      btn.setAttribute("aria-label", "Próximo desenho");
+      btn.textContent = "⏭";
+      btn.addEventListener("pointerdown", function (e) { e.stopPropagation(); }, true);
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        dispararProximo();
+      });
+    }
+    if (btn.parentElement !== dock) {
+      dock.appendChild(btn);
+    }
+  }
+  function init() {
+    bindDockPlay();
+    posicionarProximoNoDock();
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+  new MutationObserver(init).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script><!-- vexa-galaxy-start -->
+<style id="vexa-galaxy-css">
+  #vexa-galaxy-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483640;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.94);
+  }
+  #vexa-galaxy-overlay.ativo {
+    display: flex;
+  }
+  #vexa-galaxy-video {
+    width: 100vw;
+    height: 100vh;
+    object-fit: cover;
+  }
+  #vexa-galaxy-som-btn {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2147483641;
+    display: none;
+    padding: 10px 18px;
+    border: 1px solid #22d3ee;
+    background: rgba(15, 23, 42, 0.92);
+    color: #ecfeff;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #vexa-galaxy-som-btn.visivel {
+    display: inline-block;
+  }
+  #btn-testar-galaxia {
+    margin-left: 6px;
+    padding: 6px 10px;
+    border: 1px solid rgba(34, 211, 238, 0.75);
+    background: rgba(24, 27, 33, 0.92);
+    color: #ecfeff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+</style>
+
+<div id="vexa-galaxy-overlay" aria-hidden="true">
+  <video id="vexa-galaxy-video" playsinline preload="auto" src="/assets/galaxia.mp4"></video>
+  <button id="vexa-galaxy-som-btn" type="button">Toque para ativar som</button>
+</div>
+
+<script id="vexa-galaxy-js">
+(function () {
+  const NOMES_GALAXIA = [
+    "galaxy", "galaxia", "galáxia", "galaxie", "galaxis", "galassia",
+    "галактика", "مجرة", "ギャラクシー", "은하", "银河", "銀河"
+  ];
+  let filaGalaxia = [];
+  let tocandoGalaxia = false;
+
+  function ehPresenteGalaxia(payload) {
+    if (!payload || typeof payload !== "object") return false;
+    const d = payload.data && typeof payload.data === "object" ? payload.data : payload;
+    const giftId = String(d.giftId || d.gift_id || d.id || "").trim();
+    if (giftId === "5827" || giftId === "11046") return true;
+    const rawNome = String(
+      d.giftName || d.gift_name || d.name || d.presente || payload.giftName || ""
+    ).trim().toLowerCase();
+    const semAcento = rawNome.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    return NOMES_GALAXIA.some((termo) => rawNome.includes(termo) || semAcento.includes(termo));
+  }
+
+  function fecharOverlay() {
+    const ov = document.getElementById("vexa-galaxy-overlay");
+    const vid = document.getElementById("vexa-galaxy-video");
+    const somBtn = document.getElementById("vexa-galaxy-som-btn");
+    if (vid) {
+      vid.pause();
+      vid.currentTime = 0;
+    }
+    if (somBtn) somBtn.classList.remove("visivel");
+    if (ov) {
+      ov.classList.remove("ativo");
+      ov.setAttribute("aria-hidden", "true");
+    }
+    tocandoGalaxia = false;
+    if (filaGalaxia.length > 0) {
+      const prox = filaGalaxia.shift();
+      dispararVideoGalaxia(prox);
+    }
+  }
+
+  function dispararVideoGalaxia(item) {
+    if (tocandoGalaxia) {
+      filaGalaxia.push(item || {});
+      return;
+    }
+    const ov = document.getElementById("vexa-galaxy-overlay");
+    const vid = document.getElementById("vexa-galaxy-video");
+    const somBtn = document.getElementById("vexa-galaxy-som-btn");
+    if (!ov || !vid) return;
+
+    tocandoGalaxia = true;
+    ov.classList.add("ativo");
+    ov.setAttribute("aria-hidden", "false");
+    if (somBtn) somBtn.classList.remove("visivel");
+
+    vid.muted = false;
+    vid.currentTime = 0;
+    vid.onended = fecharOverlay;
+    vid.onerror = fecharOverlay;
+
+    const p = vid.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(() => {
+        if (somBtn) somBtn.classList.add("visivel");
+        vid.muted = true;
+        vid.play().catch(fecharOverlay);
+      });
+    }
+  }
+
+  window.simularPresenteGalaxia = function () {
+    const payload = {
+      type: "gift",
+      uniqueId: "teste_fonseca",
+      giftName: "Galaxy",
+      repeatCount: 1
+    };
+    if (typeof window.processarEventoTikTok === "function") {
+      window.processarEventoTikTok(payload);
+    } else {
+      dispararVideoGalaxia(payload);
+    }
+  };
+
+  // __vexaGalaxyHookV2
+  let __ultimoDisparoGalaxia = 0;
+  function dispararComDedup(raw) {
+    const agora = Date.now();
+    if (agora - __ultimoDisparoGalaxia < 1200) return;
+    __ultimoDisparoGalaxia = agora;
+    dispararVideoGalaxia(raw);
+  }
+  const _origProcessar = window.processarEventoTikTok;
+  if (typeof _origProcessar === "function") {
+    window.processarEventoTikTok = function (raw) {
+      const res = _origProcessar.apply(this, arguments);
+      try {
+        const d = raw && raw.data && typeof raw.data === "object" ? raw.data : raw;
+        const tipo = String((raw && (raw.type || raw.event)) || (d && (d.type || d.event)) || "").toLowerCase();
+        if ((tipo === "gift" || tipo === "presente" || (d && (d.giftName || d.gift_name || d.presente))) && ehPresenteGalaxia(raw)) {
+          dispararComDedup(raw);
+        }
+      } catch (_) {}
+      return res;
+    };
+  }
+
+  function envolverBridge() {
+    const br = window.FonsecaLiveBridge;
+    if (br && typeof br.onRawEvent === "function" && !br.__vexaGalaxyBridgeHooked) {
+      const _raw = br.onRawEvent;
+      br.onRawEvent = function (ev) {
+        const r = _raw.apply(this, arguments);
+        try {
+          if (ehPresenteGalaxia(ev)) dispararComDedup(ev);
+        } catch (_) {}
+        return r;
+      };
+      br.__vexaGalaxyBridgeHooked = true;
+    }
+  }
+  setInterval(envolverBridge, 1500);
+  envolverBridge();
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const somBtn = document.getElementById("vexa-galaxy-som-btn");
+    const vid = document.getElementById("vexa-galaxy-video");
+    if (somBtn && vid) {
+      somBtn.addEventListener("click", () => {
+        vid.muted = false;
+        vid.play().catch(() => {});
+        somBtn.classList.remove("visivel");
+      });
+    }
+    const btnExtras = document.getElementById("btn-extras-live");
+    if (btnExtras && !document.getElementById("btn-testar-galaxia")) {
+      const b = document.createElement("button");
+      b.id = "btn-testar-galaxia";
+      b.type = "button";
+      b.textContent = "Testar Galáxia";
+      b.addEventListener("click", () => window.simularPresenteGalaxia());
+      btnExtras.insertAdjacentElement("afterend", b);
+    }
+  });
+})();
+</script>
+<!-- vexa-galaxy-end -->
+<!-- vexa-full-unica-start -->
+<style id="vexa-full-unica-css">
+  /* So esconde o que esta fora da camera; NUNCA esconde o canvas de desenho nem o palpite */
+  body.vexa-modo-full-unico .topo-jogo,
+  body.vexa-modo-full-unico .moedas-destaque-box,
+  body.vexa-modo-full-unico .rankings-grid {
+    display: none !important;
+  }
+
+  /* Mantem o simulador/controles escondido por padrao e abre num unico popover flutuante */
+  body.vexa-modo-full-unico #simulador-box,
+  body.vexa-modo-full-unico .simulador-box {
+    display: none !important;
+    position: fixed !important;
+    right: 62px !important;
+    bottom: 16px !important;
+    z-index: 2147483635 !important;
+    max-width: min(320px, 84vw) !important;
+    max-height: 65vh !important;
+    overflow: auto !important;
+    background: rgba(9, 14, 26, 0.96) !important;
+    border: 1px solid rgba(56, 189, 248, 0.55) !important;
+    border-radius: 12px !important;
+    padding: 10px !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65) !important;
+  }
+  body.vexa-modo-full-unico.vexa-controles-abertos #simulador-box,
+  body.vexa-modo-full-unico.vexa-controles-abertos .simulador-box {
+    display: block !important;
+  }
+
+  /* Botao flutuante unico perto dos botoes da direita (DF, play, SFX, proximo) */
+  #btn-vexa-controles-full {
+    position: fixed;
+    right: 10px;
+    bottom: 224px;
+    z-index: 2147483636;
+    width: 42px;
+    height: 42px;
+    border-radius: 999px;
+    border: 1px solid rgba(34, 211, 238, 0.85);
+    background: rgba(15, 23, 42, 0.92);
+    color: #ecfeff;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Podio dentro da camera expandida */
+  #area-camera .podio-tela-full {
+    position: absolute;
+    inset: 0;
+    z-index: 2147483600;
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 10px;
+    background: radial-gradient(circle at top, rgba(234, 179, 8, 0.22), transparent 62%), linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(7, 11, 18, 0.98) 100%);
+    pointer-events: auto;
+  }
+  #area-camera .podio-tela-full.visivel {
+    display: flex;
+    
+  }
+</style>
+
+<script id="vexa-full-unica-js">
+(function () {
+  function garantirBotaoUnico() { const antigo = document.getElementById("btn-vexa-controles-full"); if (antigo) antigo.remove(); }
+
+  function moverTesteGalaxiaParaControles() {
+    const btnGalaxy = document.getElementById("btn-testar-galaxia");
+    const sim = document.getElementById("simulador-box") || document.querySelector(".simulador-box");
+    if (!btnGalaxy || !sim) return;
+    if (btnGalaxy.parentElement !== sim) {
+      btnGalaxy.style.margin = "8px 0 0 0";
+      btnGalaxy.style.width = "100%";
+      sim.appendChild(btnGalaxy);
+    }
+  }
+
+  function sincronizarPodioNaCamera() {
+    const cam = document.getElementById("area-camera");
+    const podioOrig = document.getElementById("podio-tela");
+    if (!cam || !podioOrig) return;
+
+    let clone = document.getElementById("podio-tela-full");
+    if (!clone) {
+      clone = document.createElement("div");
+      clone.id = "podio-tela-full";
+      clone.className = "podio-tela podio-tela-full";
+      cam.appendChild(clone);
+    }
+
+    const visivel = podioOrig.classList.contains("visivel") || getComputedStyle(podioOrig).display !== "none";
+    clone.classList.toggle("visivel", visivel);
+    clone.style.display = visivel ? "flex" : "none";
+    if (visivel && clone.innerHTML !== podioOrig.innerHTML) {
+      clone.innerHTML = podioOrig.innerHTML;
+    }
+  }
+
+  function preparar() {
+    document.body.classList.add("vexa-modo-full-unico");
+    const cam = document.getElementById("area-camera");
+    if (cam) cam.classList.add("cam-expandida");
+    garantirBotaoUnico();
+    moverTesteGalaxiaParaControles();
+    sincronizarPodioNaCamera();
+  }
+
+  document.addEventListener("DOMContentLoaded", preparar);
+  window.addEventListener("load", preparar);
+  setInterval(() => {
+    moverTesteGalaxiaParaControles();
+    sincronizarPodioNaCamera();
+  }, 600);
+})();
+</script>
+<!-- vexa-full-unica-end -->
+<!-- vexa-cfg-dock-start -->
+<style id="vexa-cfg-dock-css">
+  #vexa-cfg-popover {
+    display: none;
+    position: fixed;
+    right: 58px;
+    bottom: 18px;
+    z-index: 2147483642;
+    width: min(260px, 78vw);
+    max-height: 62vh;
+    overflow-y: auto;
+    background: rgba(9, 14, 26, 0.96);
+    border: 1px solid rgba(34, 211, 238, 0.65);
+    border-radius: 12px;
+    padding: 10px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+    color: #f8fafc;
+  }
+  #vexa-cfg-popover.aberto {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  #vexa-cfg-popover .vexa-cfg-titulo {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: #67e8f9;
+  }
+  #vexa-cfg-popover .vexa-cfg-linha {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  #vexa-cfg-popover button {
+    flex: 1 1 auto;
+    padding: 7px 9px;
+    border-radius: 8px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: #172033;
+    color: #f8fafc;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #vexa-cfg-popover button.primario {
+    border-color: rgba(34, 211, 238, 0.85);
+    background: #0e7490;
+    color: #ecfeff;
+  }
+  #vexa-cfg-popover .simulador-box,
+  #vexa-cfg-popover #simulador-box {
+    display: flex !important;
+    border-top: none !important;
+    padding-top: 0 !important;
+  }
+  #btn-vexa-cfg-dock {
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    border: 1px solid rgba(34, 211, 238, 0.85);
+    background: rgba(15, 23, 42, 0.94);
+    color: #67e8f9;
+    font-size: 10px;
+    font-weight: 900;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+</style>
+
+<div id="vexa-cfg-popover" aria-hidden="true">
+  <div class="vexa-cfg-titulo">Controles &amp; Testes</div>
+  <div class="vexa-cfg-linha">
+    <button type="button" onclick="if (typeof enviarTapTeste === 'function') enviarTapTeste(25);">+25 Tap</button>
+    <button type="button" onclick="if (typeof enviarMoedaTeste === 'function') enviarMoedaTeste(100);">+100 Moedas</button>
+  </div>
+  <button type="button" class="primario" onclick="if (typeof window.simularPresenteGalaxia === 'function') window.simularPresenteGalaxia();">Testar Galáxia</button>
+</div>
+
+<script id="vexa-cfg-dock-js">
+(function () {
+  function montarDockCfg() {
+    const dock = document.getElementById("cam-dock-dir") || document.querySelector(".cam-dock-dir");
+    const pop = document.getElementById("vexa-cfg-popover");
+    if (!dock || !pop) return;
+
+    let btn = document.getElementById("btn-vexa-cfg-dock");
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.id = "btn-vexa-cfg-dock";
+      btn.type = "button";
+      btn.title = "Controles e Simuladores";
+      btn.textContent = "CFG";
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const aberto = pop.classList.toggle("aberto");
+        pop.setAttribute("aria-hidden", aberto ? "false" : "true");
+        const sim = document.getElementById("simulador-box") || document.querySelector(".simulador-box");
+        if (sim && sim.parentElement !== pop) {
+          pop.appendChild(sim);
+        }
+      });
+      dock.insertBefore(btn, dock.firstChild);
+    }
+
+    const btnGal = document.getElementById("btn-testar-galaxia");
+    if (btnGal && btnGal.parentElement === pop) {
+      btnGal.remove();
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", montarDockCfg);
+  window.addEventListener("load", montarDockCfg);
+  setInterval(montarDockCfg, 1000);
+})();
+</script>
+<!-- vexa-cfg-dock-end -->
+<!-- vexa-cam-final-start -->
+<style id="vexa-cam-final-css">
+  #btn-vexa-cam-sutil {
+    order: 999;
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(15, 23, 42, 0.68);
+    color: rgba(226, 232, 240, 0.85);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+  #btn-vexa-cam-sutil.ativa {
+    border-color: rgba(74, 222, 128, 0.65);
+    color: #4ade80;
+  }
+</style>
+
+<script id="vexa-cam-final-js">
+(function () {
+  let streamLocal = null;
+
+  function travarToqueAreaCamera() {
+    const cam = document.getElementById("area-camera");
+    if (!cam || cam.__vexaCamFinalLock) return;
+    cam.__vexaCamFinalLock = true;
+    cam.onclick = null;
+    cam.removeAttribute("onclick");
+
+    const bloquear = (ev) => {
+      if (ev.target.closest("#cam-hud-full, #cam-dock-dir, #vexa-cfg-popover, #podio-tela-full, button, input")) {
+        return;
+      }
+      ev.preventDefault();
+      ev.stopPropagation();
+      ev.stopImmediatePropagation();
+      cam.classList.add("cam-expandida");
+    };
+
+    cam.addEventListener("click", bloquear, true);
+    cam.addEventListener("dblclick", bloquear, true);
+  }
+
+  function obterStreamAtual() {
+    const video = document.getElementById("video-camera");
+    return (video && video.srcObject) || streamLocal || null;
+  }
+
+  function estadoCameraLigada() {
+    const stream = obterStreamAtual();
+    return !!(stream && stream.getVideoTracks && stream.getVideoTracks().some(t => t.readyState === "live" && t.enabled));
+  }
+
+  function atualizarBotao() {
+    const btn = document.getElementById("btn-vexa-cam-sutil");
+    if (!btn) return;
+    const ligada = estadoCameraLigada();
+    btn.classList.toggle("ativa", ligada);
+    btn.title = ligada ? "Desligar câmera" : "Ligar câmera";
+  }
+
+  async function alternarCameraFinal(ev) {
+    if (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+    }
+    const cam = document.getElementById("area-camera");
+    const video = document.getElementById("video-camera");
+    const ph = document.getElementById("camera-placeholder");
+    const streamAtual = obterStreamAtual();
+
+    if (estadoCameraLigada()) {
+      try {
+        if (streamAtual && streamAtual.getTracks) {
+          streamAtual.getTracks().forEach(t => t.stop());
+        }
+      } catch (_) {}
+      streamLocal = null;
+      if (video) {
+        video.pause();
+        video.srcObject = null;
+        video.style.display = "none";
+      }
+      if (ph) ph.style.display = "flex";
+      if (cam) cam.classList.remove("cam-ativa");
+      if (typeof window.streamCamera !== "undefined") {
+        try { window.streamCamera = null; } catch (_) {}
+      }
+      atualizarBotao();
+      return;
+    }
+
+    try {
+      const novoStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "user" } },
+        audio: false
+      });
+      streamLocal = novoStream;
+      if (typeof window.streamCamera !== "undefined") {
+        try { window.streamCamera = novoStream; } catch (_) {}
+      }
+      if (video) {
+        video.srcObject = novoStream;
+        video.muted = true;
+        video.playsInline = true;
+        video.classList.add("espelhado");
+        video.style.display = "block";
+        video.style.opacity = "1";
+        await video.play().catch(() => {});
+      }
+      if (ph) ph.style.display = "none";
+      if (cam) {
+        cam.classList.add("cam-ativa");
+        cam.classList.add("cam-expandida");
+      }
+    } catch (_) {}
+    atualizarBotao();
+  }
+
+  function montarBotaoSutil() {
+    travarToqueAreaCamera();
+    const dock = document.getElementById("cam-dock-dir") || document.querySelector(".cam-dock-dir");
+    if (!dock) return;
+
+    if (!document.getElementById("btn-vexa-cam-sutil")) {
+      const btn = document.createElement("button");
+      btn.id = "btn-vexa-cam-sutil";
+      btn.type = "button";
+      btn.setAttribute("aria-label", "Ligar ou desligar câmera");
+      btn.innerHTML =
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>' +
+        '<circle cx="12" cy="13" r="4"></circle>' +
+        '</svg>';
+      btn.addEventListener("click", alternarCameraFinal);
+      dock.appendChild(btn);
+    }
+    atualizarBotao();
+  }
+
+  document.addEventListener("DOMContentLoaded", montarBotaoSutil);
+  window.addEventListener("load", montarBotaoSutil);
+  setInterval(montarBotaoSutil, 1000);
+})();
+</script>
+<!-- vexa-cam-final-end -->
+<!-- vexa-full-btn-start -->
+<style id="vexa-full-btn-css">
+  #btn-vexa-full-sutil {
+    order: 998;
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(15, 23, 42, 0.68);
+    color: rgba(226, 232, 240, 0.85);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+  #btn-vexa-full-sutil.ativo {
+    border-color: rgba(56, 189, 248, 0.75);
+    color: #7dd3fc;
+  }
+  #btn-vexa-cam-sutil {
+    order: 999;
+  }
+</style>
+
+<script id="vexa-full-btn-js">
+(function () {
+  function emFullscreen() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
+  function atualizarBotaoFull() {
+    const btn = document.getElementById("btn-vexa-full-sutil");
+    if (!btn) return;
+    const ativo = emFullscreen();
+    btn.classList.toggle("ativo", ativo);
+    btn.title = ativo ? "Sair da tela cheia" : "Entrar em tela cheia";
+  }
+
+  async function alternarFullscreen(ev) {
+    if (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+    }
+    const cam = document.getElementById("area-camera");
+    if (cam) cam.classList.add("cam-expandida");
+    document.body.classList.add("vexa-modo-full-unico");
+
+    try {
+      if (!emFullscreen()) {
+        const alvo = document.documentElement;
+        if (alvo.requestFullscreen) {
+          await alvo.requestFullscreen();
+        } else if (alvo.webkitRequestFullscreen) {
+          alvo.webkitRequestFullscreen();
+        }
+      } else {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      }
+    } catch (_) {}
+    atualizarBotaoFull();
+  }
+
+  function montarBotaoFull() {
+    const dock = document.getElementById("cam-dock-dir") || document.querySelector(".cam-dock-dir");
+    if (!dock) return;
+
+    if (!document.getElementById("btn-vexa-full-sutil")) {
+      const btn = document.createElement("button");
+      btn.id = "btn-vexa-full-sutil";
+      btn.type = "button";
+      btn.setAttribute("aria-label", "Alternar tela cheia");
+      btn.innerHTML =
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M8 3H5a2 2 0 0 0-2 2v3"></path>' +
+        '<path d="M16 3h3a2 2 0 0 1 2 2v3"></path>' +
+        '<path d="M8 21H5a2 2 0 0 1-2-2v-3"></path>' +
+        '<path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>' +
+        '</svg>';
+      btn.addEventListener("click", alternarFullscreen);
+
+      const btnCam = document.getElementById("btn-vexa-cam-sutil");
+      if (btnCam && btnCam.parentNode === dock) {
+        dock.insertBefore(btn, btnCam);
+      } else {
+        dock.appendChild(btn);
+      }
+    }
+    atualizarBotaoFull();
+  }
+
+  document.addEventListener("DOMContentLoaded", montarBotaoFull);
+  window.addEventListener("load", montarBotaoFull);
+  document.addEventListener("fullscreenchange", atualizarBotaoFull);
+  document.addEventListener("webkitfullscreenchange", atualizarBotaoFull);
+  setInterval(montarBotaoFull, 1000);
+})();
+</script>
+<!-- vexa-full-btn-end -->
+
+<style id="vexa-fix-dock-ordem-css">
+  #btn-vexa-controles-full { display: none !important; }
+  #btn-vexa-cfg-dock { order: -10 !important; }
+  #btn-vexa-full-sutil { order: 998 !important; }
+  #btn-vexa-cam-sutil { order: 999 !important; }
+</style>
+
+<!-- vexa-hide-cam-msg-start -->
+<style id="vexa-hide-cam-msg-css">
+  body.vexa-modo-full-unico .camera-tag,
+  body.vexa-modo-full-unico .streamer-badge,
+  body.vexa-modo-full-unico #camera-placeholder,
+  .camera-slot.cam-expandida .camera-tag,
+  .camera-slot.cam-expandida .streamer-badge,
+  .camera-slot.cam-expandida #camera-placeholder {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+  }
+</style>
+<!-- vexa-hide-cam-msg-end -->
+<!-- vexa-lapis-cam-start -->
+<style id="vexa-lapis-cam-css">
+  #vexa-lapis-cam {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 4;
+    pointer-events: none;
+    touch-action: none;
+  }
+  body.vexa-lapis-ativo .camera-slot.cam-expandida #vexa-lapis-cam,
+  body.vexa-lapis-ativo.vexa-modo-full-unico #vexa-lapis-cam {
+    pointer-events: auto;
+  }
+
+  #vexa-lapis-toggle {
+    position: fixed;
+    right: 10px;
+    bottom: 132px;
+    z-index: 2147483645;
+    width: 46px;
+    height: 46px;
+    border-radius: 999px;
+    border: 1px solid rgba(56, 189, 248, 0.7);
+    background: rgba(15, 23, 42, 0.88);
+    color: #e0f2fe;
+    font-size: 16px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  }
+  body.vexa-lapis-ativo #vexa-lapis-toggle {
+    border-color: #38bdf8;
+    background: rgba(2, 132, 199, 0.35);
+  }
+
+  #vexa-lapis-barra {
+    position: fixed;
+    right: 64px;
+    bottom: 122px;
+    z-index: 2147483645;
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    width: 184px;
+    padding: 8px;
+    border-radius: 14px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid rgba(148, 163, 184, 0.42);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+  }
+  body.vexa-lapis-painel-aberto #vexa-lapis-barra {
+    display: flex;
+  }
+
+  #vexa-lapis-barra .vexa-cores-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    justify-items: center;
+  }
+  #vexa-lapis-barra button.cor-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    border: 2px solid rgba(255, 255, 255, 0.65);
+    cursor: pointer;
+    padding: 0;
+  }
+  #vexa-lapis-barra button.cor-btn.ativo {
+    transform: scale(1.12);
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+  }
+
+  #vexa-lapis-barra .vexa-acoes-linha {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+  }
+  #vexa-lapis-barra button.acao-btn {
+    padding: 5px 6px;
+    border-radius: 8px;
+    border: 1px solid rgba(148, 163, 184, 0.38);
+    background: rgba(30, 41, 59, 0.95);
+    color: #f8fafc;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    line-height: 1.1;
+  }
+  #vexa-lapis-barra button.acao-btn.ativo {
+    border-color: #38bdf8;
+    color: #7dd3fc;
+  }
+</style>
+
+<script id="vexa-lapis-cam-js">
+(function () {
+  const CORES = [
+    "#ffffff", "#f43f5e", "#facc15", "#22c55e",
+    "#38bdf8", "#a855f7", "#fb923c", "#000000"
+  ];
+  let corAtual = "#ffffff";
+  let borracha = false;
+  let espessura = 5;
+  let desenhando = false;
+  let ultimo = null;
+
+  function garantirCanvas() {
+    const area = document.getElementById("area-camera");
+    if (!area) return null;
+    let canvas = document.getElementById("vexa-lapis-cam");
+    if (!canvas) {
+      canvas = document.createElement("canvas");
+      canvas.id = "vexa-lapis-cam";
+      area.appendChild(canvas);
+      ligarEventos(canvas);
+    }
+    ajustarTamanho(canvas);
+    return canvas;
+  }
+
+  function ajustarTamanho(canvas) {
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(1, Math.round(rect.width));
+    const h = Math.max(1, Math.round(rect.height));
+    if (canvas.width !== w || canvas.height !== h) {
+      const snap = document.createElement("canvas");
+      snap.width = canvas.width;
+      snap.height = canvas.height;
+      if (snap.width > 0 && snap.height > 0) {
+        snap.getContext("2d").drawImage(canvas, 0, 0);
+      }
+      canvas.width = w;
+      canvas.height = h;
+      if (snap.width > 0 && snap.height > 0) {
+        canvas.getContext("2d").drawImage(snap, 0, 0, w, h);
+      }
+    }
+  }
+
+  function coords(canvas, e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  function ligarEventos(canvas) {
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!document.body.classList.contains("vexa-lapis-ativo")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      canvas.setPointerCapture(e.pointerId);
+      ajustarTamanho(canvas);
+      desenhando = true;
+      ultimo = coords(canvas, e);
+      const ctx = canvas.getContext("2d");
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.globalCompositeOperation = borracha ? "destination-out" : "source-over";
+      ctx.strokeStyle = borracha ? "rgba(0,0,0,1)" : corAtual;
+      ctx.lineWidth = borracha ? espessura * 3 : espessura;
+      ctx.beginPath();
+      ctx.moveTo(ultimo.x, ultimo.y);
+      ctx.lineTo(ultimo.x + 0.01, ultimo.y + 0.01);
+      ctx.stroke();
+      ctx.restore();
+    }, { passive: false });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!desenhando || !ultimo) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const atual = coords(canvas, e);
+      const ctx = canvas.getContext("2d");
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.globalCompositeOperation = borracha ? "destination-out" : "source-over";
+      ctx.strokeStyle = borracha ? "rgba(0,0,0,1)" : corAtual;
+      ctx.lineWidth = borracha ? espessura * 3 : espessura;
+      ctx.beginPath();
+      ctx.moveTo(ultimo.x, ultimo.y);
+      ctx.lineTo(atual.x, atual.y);
+      ctx.stroke();
+      ctx.restore();
+      ultimo = atual;
+    }, { passive: false });
+
+    const encerrar = (e) => {
+      if (!desenhando) return;
+      e.preventDefault();
+      e.stopPropagation();
+      desenhando = false;
+      ultimo = null;
+    };
+    canvas.addEventListener("pointerup", encerrar, { passive: false });
+    canvas.addEventListener("pointercancel", encerrar, { passive: false });
+  }
+
+  function atualizarEstadoBotao() {
+    const toggle = document.getElementById("vexa-lapis-toggle");
+    if (!toggle) return;
+    const aberto = document.body.classList.contains("vexa-lapis-painel-aberto");
+    toggle.textContent = aberto ? "×" : "✏️";
+    toggle.title = aberto ? "Fechar painel do lápis" : "Abrir lápis";
+  }
+
+  function montarUI() {
+    if (!document.getElementById("vexa-lapis-toggle")) {
+      const toggle = document.createElement("button");
+      toggle.id = "vexa-lapis-toggle";
+      toggle.type = "button";
+      toggle.textContent = "✏️";
+      toggle.addEventListener("pointerdown", (e) => e.stopPropagation(), true);
+      toggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const abrir = !document.body.classList.contains("vexa-lapis-painel-aberto");
+        document.body.classList.toggle("vexa-lapis-painel-aberto", abrir);
+        document.body.classList.toggle("vexa-lapis-ativo", abrir);
+        if (abrir) garantirCanvas();
+        atualizarEstadoBotao();
+      });
+      document.body.appendChild(toggle);
+    }
+
+    if (!document.getElementById("vexa-lapis-barra")) {
+      const barra = document.createElement("div");
+      barra.id = "vexa-lapis-barra";
+      barra.addEventListener("pointerdown", (e) => e.stopPropagation(), true);
+
+      const gridCores = document.createElement("div");
+      gridCores.className = "vexa-cores-grid";
+      CORES.forEach((cor, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cor-btn" + (idx === 0 ? " ativo" : "");
+        btn.style.background = cor;
+        btn.title = cor;
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          borracha = false;
+          corAtual = cor;
+          gridCores.querySelectorAll(".cor-btn").forEach((b) => b.classList.remove("ativo"));
+          btn.classList.add("ativo");
+          const bEraser = barra.querySelector("[data-acao='borracha']");
+          if (bEraser) bEraser.classList.remove("ativo");
+        });
+        gridCores.appendChild(btn);
+      });
+      barra.appendChild(gridCores);
+
+      const acoes = document.createElement("div");
+      acoes.className = "vexa-acoes-linha";
+
+      const btnBorracha = document.createElement("button");
+      btnBorracha.type = "button";
+      btnBorracha.className = "acao-btn";
+      btnBorracha.dataset.acao = "borracha";
+      btnBorracha.textContent = "Borracha";
+      btnBorracha.addEventListener("click", (e) => {
+        e.stopPropagation();
+        borracha = !borracha;
+        btnBorracha.classList.toggle("ativo", borracha);
+      });
+
+      const btnGrossura = document.createElement("button");
+      btnGrossura.type = "button";
+      btnGrossura.className = "acao-btn";
+      btnGrossura.textContent = "5px";
+      btnGrossura.addEventListener("click", (e) => {
+        e.stopPropagation();
+        espessura = espessura === 5 ? 10 : espessura === 10 ? 18 : 5;
+        btnGrossura.textContent = espessura + "px";
+      });
+
+      const btnLimpar = document.createElement("button");
+      btnLimpar.type = "button";
+      btnLimpar.className = "acao-btn";
+      btnLimpar.textContent = "Limpar";
+      btnLimpar.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const c = document.getElementById("vexa-lapis-cam");
+        if (c) c.getContext("2d").clearRect(0, 0, c.width, c.height);
+      });
+
+      const btnFechar = document.createElement("button");
+      btnFechar.type = "button";
+      btnFechar.className = "acao-btn";
+      btnFechar.textContent = "Fechar";
+      btnFechar.addEventListener("click", (e) => {
+        e.stopPropagation();
+        document.body.classList.remove("vexa-lapis-painel-aberto");
+        atualizarEstadoBotao();
+      });
+
+      acoes.appendChild(btnBorracha);
+      acoes.appendChild(btnGrossura);
+      acoes.appendChild(btnLimpar);
+      acoes.appendChild(btnFechar);
+      barra.appendChild(acoes);
+
+      document.body.appendChild(barra);
+    }
+    atualizarEstadoBotao();
+  }
+
+  function initLapis() {
+    montarUI();
+    garantirCanvas();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initLapis);
+  } else {
+    initLapis();
+  }
+  window.addEventListener("resize", () => ajustarTamanho(document.getElementById("vexa-lapis-cam")));
+  document.addEventListener("fullscreenchange", () => {
+    setTimeout(() => ajustarTamanho(document.getElementById("vexa-lapis-cam")), 120);
+  });
+})();
+</script>
+<!-- vexa-lapis-cam-end -->
+<!-- vexa-dock-2col-start -->
+<style id="vexa-dock-2col-css">
+  #cam-dock-dir,
+  .cam-dock-dir {
+    display: grid !important;
+    grid-template-columns: repeat(3, 44px) !important;
+    grid-auto-rows: 44px !important;
+    gap: 7px !important;
+    align-items: center !important;
+    justify-items: center !important;
+    top: auto !important;
+    bottom: 14px !important;
+    right: 10px !important;
+    left: auto !important;
+    transform: none !important;
+    width: auto !important;
+    max-height: none !important;
+    z-index: 2147483644 !important;
+  }
+  #cam-dock-dir .cam-dock-audio,
+  .cam-dock-dir .cam-dock-audio {
+    display: contents !important;
+  }
+  #cam-dock-dir > button,
+  #cam-dock-dir > a,
+  #cam-dock-dir .cam-dock-audio > button,
+  #cam-dock-dir .cam-dock-audio > a,
+  .cam-dock-dir > button,
+  .cam-dock-dir > a {
+    position: relative !important;
+    top: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: auto !important;
+    margin: 0 !important;
+    order: 0 !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    border-radius: 999px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+  }
+  #btn-vexa-cfg-dock { order: -20 !important; }
+  .cam-dock-btn[onclick*="abrirPlacarDivasFeras"] { order: -10 !important; }
+  #cam-dock-play { order: 1 !important; }
+  #cam-dock-sfx { order: 2 !important; }
+  .fonseca-prox-dock-btn { order: 3 !important; }
+  #btn-vexa-full-sutil { order: 4 !important; }
+  #btn-vexa-cam-sutil { order: 5 !important; }
+
+  #vexa-lapis-toggle {
+    position: fixed !important;
+    right: 10px !important;
+    bottom: 118px !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    z-index: 2147483646 !important;
+  }
+  #vexa-lapis-barra {
+    right: 115px !important;
+    bottom: 14px !important;
+    z-index: 2147483646 !important;
+  }
+</style>
+<!-- vexa-dock-2col-end -->
+<!-- vexa-hide-robo-start -->
+<style id="vexa-hide-robo-css">
+  .canvas-wrapper,
+  .cam-hud-desenho-bloco,
+  .cam-hud-desenho-pip,
+  .cam-hud-canvas-box,
+  #quadro,
+  #hud-quadro,
+  body.vexa-modo-full-unico .camera-slot.cam-expandida #hud-quadro,
+  body.vexa-modo-full-unico .camera-slot.cam-expandida .cam-hud-desenho-bloco,
+  body.vexa-modo-full-unico .camera-slot.cam-expandida .cam-hud-desenho-pip {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    width: 0 !important;
+    height: 0 !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    pointer-events: none !important;
+  }
+</style>
+<!-- vexa-hide-robo-end -->
+<!-- vexa-sync-hud-start -->
+<script id="vexa-sync-hud-js">
+(function () {
+  function syncHudExpandido() {
+    const slot = document.getElementById("area-camera") || document.querySelector(".camera-slot");
+    const expandido = !!(
+      (slot && slot.classList.contains("cam-expandida")) ||
+      document.body.classList.contains("vexa-modo-full-unico")
+    );
+    const hudTema = document.getElementById("hud-tema");
+    const temaTexto = document.getElementById("tema-texto");
+    const hudTimer = document.getElementById("hud-timer");
+    const timerTexto = document.getElementById("timer-texto");
+    if (expandido) {
+      if (hudTema && temaTexto && temaTexto.textContent && temaTexto.textContent !== "Carregando...") {
+        hudTema.textContent = temaTexto.textContent;
+      }
+      if (hudTimer && timerTexto && timerTexto.textContent) {
+        hudTimer.textContent = timerTexto.textContent;
+      }
+    }
+  }
+  setInterval(syncHudExpandido, 500);
+  document.addEventListener("DOMContentLoaded", syncHudExpandido);
+  window.addEventListener("load", syncHudExpandido);
+})();
+</script>
+<!-- vexa-sync-hud-end -->
+
+
+
+
+<!-- FONSECA_LOTE40_DOCK_FIX -->
+<div id="lote40-bg" style="position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(2,6,23,.82);" onclick="if(event.target===this)fecharLote40()">
+  <div style="width:100%;max-width:360px;max-height:80vh;display:flex;flex-direction:column;gap:10px;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:12px;padding:14px;">
+    <div id="lote40-tit" style="font-size:0.92rem;font-weight:800;color:#fde047;">Alterar lote de 40 desenhos?</div>
+    <div id="lote40-txt" style="font-size:0.82rem;color:#cbd5e1;">Isso gera uma nova fila fixa de 40 e mostra a lista para anotar.</div>
+    <div id="lote40-grid" style="display:none;overflow:auto;grid-template-columns:1fr 1fr;gap:4px 10px;background:#020617;border:1px solid #1e293b;border-radius:8px;padding:8px;font-size:0.76rem;"></div>
+    <div id="lote40-act-conf" style="display:flex;gap:8px;justify-content:flex-end;">
+      <button type="button" onclick="fecharLote40()" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;font-weight:700;">Não</button>
+      <button type="button" onclick="gerarMostrarLote40()" style="padding:8px 14px;border-radius:8px;border:1px solid #38bdf8;background:#0284c7;color:#fff;font-weight:700;">Sim</button>
+    </div>
+    <div id="lote40-act-ok" style="display:none;gap:8px;justify-content:flex-end;">
+      <button type="button" onclick="fecharLote40()" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;font-weight:700;">Fechar</button>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  const KEY = 'fonseca_fila40_fixa_v1';
+  function banco(){
+    return (typeof BANCO_DESENHOS_NORMALIZADO !== 'undefined' && Array.isArray(BANCO_DESENHOS_NORMALIZADO))
+      ? BANCO_DESENHOS_NORMALIZADO : [];
+  }
+  function criarLote(){
+    const b = banco();
+    const idx = b.map((_, i) => i);
+    for (let i = idx.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [idx[i], idx[j]] = [idx[j], idx[i]];
+    }
+    const lote = idx.slice(0, Math.min(40, idx.length));
+    try { localStorage.setItem(KEY, JSON.stringify({ lote, pos: 0 })); } catch(_) {}
+    return lote;
+  }
+  function aplicarFila(lote, pos){
+    if (typeof filaDesenhos !== 'undefined') filaDesenhos = lote.slice(pos || 0);
+  }
+  window.abrirConfirmLote40 = function(){
+    const bg = document.getElementById('lote40-bg');
+    if (!bg) return;
+    document.getElementById('lote40-tit').textContent = 'Alterar lote de 40 desenhos?';
+    document.getElementById('lote40-txt').textContent = 'Deseja gerar um novo lote fixo de 40 desenhos agora?';
+    document.getElementById('lote40-grid').style.display = 'none';
+    document.getElementById('lote40-act-conf').style.display = 'flex';
+    document.getElementById('lote40-act-ok').style.display = 'none';
+    bg.style.display = 'flex';
+  };
+  window.gerarMostrarLote40 = function(){
+    const b = banco();
+    const lote = criarLote();
+    aplicarFila(lote, 0);
+    const grid = document.getElementById('lote40-grid');
+    grid.innerHTML = lote.map((i, n) => {
+      const it = b[i] || {};
+      const nome = it.exibicao || it.resposta || it.tema || '-';
+      return `<div><b>${String(n+1).padStart(2,'0')}.</b> ${nome}</div>`;
+    }).join('');
+    document.getElementById('lote40-tit').textContent = 'Nova fila de 40 desenhos';
+    document.getElementById('lote40-txt').textContent = 'Anote fora da live. Não muda sozinha às 00:00.';
+    grid.style.display = 'grid';
+    document.getElementById('lote40-act-conf').style.display = 'none';
+    document.getElementById('lote40-act-ok').style.display = 'flex';
+  };
+  window.fecharLote40 = function(){
+    const bg = document.getElementById('lote40-bg');
+    if (bg) bg.style.display = 'none';
+  };
+
+  function sincronizarBotaoNoCamDock(){
+    const dock = document.getElementById('cam-dock-dir');
+    if (!dock) return;
+    let btn = document.getElementById('fonseca-lote40-dock-btn');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'fonseca-lote40-dock-btn';
+      btn.type = 'button';
+      btn.className = 'cam-dock-btn';
+      btn.title = 'Lote de 40';
+      btn.setAttribute('aria-label', 'Lote de 40');
+      btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>';
+      btn.onclick = function(e){
+        e.preventDefault();
+        e.stopPropagation();
+        window.abrirConfirmLote40();
+      };
+    }
+    const prox = document.getElementById('fonseca-prox-dock-btn');
+    if (prox && prox.parentElement === dock) {
+      if (btn.parentElement !== dock || btn.nextElementSibling !== prox) {
+        dock.insertBefore(btn, prox);
+      }
+    } else if (btn.parentElement !== dock) {
+      dock.appendChild(btn);
+    }
+  }
+
+  window.addEventListener('load', () => {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (s && Array.isArray(s.lote) && s.lote.length) aplicarFila(s.lote, s.pos || 0);
+    } catch(_) {}
+    sincronizarBotaoNoCamDock();
+    setTimeout(sincronizarBotaoNoCamDock, 300);
+  });
+  const dockObsTarget = document.getElementById('cam-dock-dir') || document.body;
+  if (window.MutationObserver && dockObsTarget) {
+    new MutationObserver(() => sincronizarBotaoNoCamDock()).observe(dockObsTarget, { childList: true, subtree: true });
+  }
+})();
+</script>
+<!-- /FONSECA_LOTE40_DOCK_FIX -->
+
+
+
+
+
+
+
+
+
+
+
+<style id="fonseca-dock-3x3-final">
+  #cam-dock-dir,
+  .cam-dock-dir {
+    position: fixed !important;
+    right: 10px !important;
+    bottom: 14px !important;
+    left: auto !important;
+    top: auto !important;
+    transform: none !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, 44px) !important;
+    grid-auto-rows: 44px !important;
+    gap: 7px !important;
+    width: calc(3 * 44px + 2 * 7px) !important;
+    max-width: calc(100vw - 20px) !important;
+    z-index: 2147483644 !important;
+  }
+  #cam-dock-dir .cam-dock-audio { display: contents !important; }
+  #cam-dock-dir > button,
+  #cam-dock-dir > a,
+  #cam-dock-dir .cam-dock-audio > button,
+  #cam-dock-dir .cam-dock-audio > a {
+    position: relative !important;
+    inset: auto !important;
+    margin: 0 !important;
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 999px !important;
+  }
+  /* Ordem exata 3-3-3 (8 botoes no dock + lapis na 9a casa) */
+  #btn-vexa-cfg-dock { order: 1 !important; }
+  .cam-dock-btn[onclick*="abrirPlacarDivasFeras"] { order: 2 !important; }
+  #cam-dock-play { order: 3 !important; }
+  #cam-dock-sfx { order: 4 !important; }
+  #fonseca-lote40-dock-btn { order: 5 !important; }
+  .fonseca-prox-dock-btn { order: 6 !important; }
+  #btn-vexa-full-sutil { order: 7 !important; }
+  #btn-vexa-cam-sutil { order: 8 !important; }
+
+  /* Lapis colado na 9a casa (canto inferior direito, sem ir pra esquerda) */
+  #vexa-lapis-toggle {
+    position: fixed !important;
+    right: 10px !important;
+    bottom: 14px !important;
+    left: auto !important;
+    top: auto !important;
+    width: 44px !important;
+    height: 44px !important;
+    border-radius: 999px !important;
+    z-index: 2147483646 !important;
+  }
+</style>
+<script>
+(function(){
+  function encaixarLapisNaGrade(){
+    const dock = document.getElementById('cam-dock-dir');
+    const lapis = document.getElementById('vexa-lapis-toggle');
+    if (!dock || !lapis) return;
+    if (lapis.parentElement !== dock) {
+      dock.appendChild(lapis);
+    }
+    lapis.style.position = 'relative';
+    lapis.style.right = 'auto';
+    lapis.style.bottom = 'auto';
+    lapis.style.left = 'auto';
+    lapis.style.top = 'auto';
+    lapis.style.order = '9';
+  }
+  window.addEventListener('load', () => {
+    encaixarLapisNaGrade();
+    setTimeout(encaixarLapisNaGrade, 400);
+  });
+})();
+</script>
+
+<!-- FONSECA_PODIO_CARD_SKIP -->
+<style id="fonseca-podio-card-css">
+  @keyframes fonsecaPodioCardIn {
+    from { opacity: 0; transform: translateY(14px) scale(0.94); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  #podio-tela.visivel,
+  #area-camera .podio-tela-full.visivel {
+    position: fixed !important;
+    inset: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 16px !important;
+    background: rgba(2, 6, 23, 0.78) !important;
+    backdrop-filter: blur(4px);
+    z-index: 2147483640 !important;
+  }
+  #podio-tela.visivel > *,
+  #area-camera .podio-tela-full.visivel > * {
+    width: 100% !important;
+    max-width: 390px !important;
+  }
+  #podio-tela.visivel .podio-arena,
+  #area-camera .podio-tela-full.visivel .podio-arena {
+    flex: 0 0 auto !important;
+    min-height: 155px;
+    padding: 16px 12px 10px !important;
+    border-radius: 16px 16px 0 0 !important;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.98) 0%, rgba(7, 11, 18, 0.99) 100%) !important;
+    border: 1px solid rgba(250, 204, 21, 0.35) !important;
+    border-bottom: 0 !important;
+    animation: none !important;
+  }
+  #podio-tela.visivel.fonseca-podio-anim .podio-arena,
+  #area-camera .podio-tela-full.visivel.fonseca-podio-anim .podio-arena {
+    animation: fonsecaPodioCardIn 0.25s ease-out !important;
+  }
+  #podio-tela.visivel .podio-aviso-clique,
+  #area-camera .podio-tela-full.visivel .podio-aviso-clique {
+    background: rgba(7, 11, 18, 0.98);
+    border-left: 1px solid rgba(250, 204, 21, 0.35);
+    border-right: 1px solid rgba(250, 204, 21, 0.35);
+    padding: 6px 10px 2px;
+    font-size: 0.74rem;
+  }
+  #podio-tela.visivel .fonseca-podio-btn,
+  #area-camera .podio-tela-full.visivel .fonseca-podio-btn {
+    display: block !important;
+    width: 100% !important;
+    padding: 11px 16px !important;
+    border-radius: 0 0 16px 16px !important;
+    border: 1px solid rgba(56, 189, 248, 0.7) !important;
+    background: linear-gradient(180deg, #0284c7, #0369a1) !important;
+    color: #fff !important;
+    font-weight: 800 !important;
+    font-size: 0.88rem !important;
+    cursor: pointer !important;
+  }
+</style>
+<script>
+(function(){
+  if (window.__fonsecaPodioDelegation) return;
+  window.__fonsecaPodioDelegation = true;
+
+  document.addEventListener("click", function(e){
+    const btn = e.target && e.target.closest("#btn-pular-podio, .fonseca-podio-btn");
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (typeof window.__fonsecaPularPodio === "function") {
+      window.__fonsecaPularPodio();
+      return;
+    }
+    const prox = document.getElementById("btn-proximo");
+    if (prox) prox.click();
+  }, true);
+
+  // Dispara animacao de entrada apenas quando #podio-tela ganha .visivel
+  const orig = document.getElementById("podio-tela");
+  if (orig && window.MutationObserver) {
+    let eraVisivel = orig.classList.contains("visivel");
+    new MutationObserver(() => {
+      const agora = orig.classList.contains("visivel");
+      if (agora && !eraVisivel) {
+        orig.classList.add("fonseca-podio-anim");
+        const clone = document.getElementById("podio-tela-full");
+        if (clone) clone.classList.add("fonseca-podio-anim");
+        setTimeout(() => {
+          orig.classList.remove("fonseca-podio-anim");
+          const c2 = document.getElementById("podio-tela-full");
+          if (c2) c2.classList.remove("fonseca-podio-anim");
+        }, 320);
+      }
+      eraVisivel = agora;
+    }).observe(orig, { attributes: true, attributeFilter: ["class"] });
+  }
+})();
+</script>
+<!-- /FONSECA_PODIO_CARD_SKIP -->
+
+<!-- FONSECA_SYNC_AVISO_ONLY -->
+<script>
+(function(){
+  const orig = document.getElementById("podio-tela");
+  const cam = document.getElementById("area-camera");
+  if (!orig || !cam) return;
+
+  function syncLeve(){
+    const clone = document.getElementById("podio-tela-full");
+    if (!clone) return;
+    const visivel = orig.classList.contains("visivel") || getComputedStyle(orig).display !== "none";
+    if (!visivel) return;
+
+    const origArena = orig.querySelector("#podio-arena");
+    const cloneArena = clone.querySelector("#podio-arena");
+    const origAviso = orig.querySelector("#podio-aviso");
+    const cloneAviso = clone.querySelector("#podio-aviso");
+
+    if (origArena && cloneArena && origAviso && cloneAviso) {
+      if (cloneArena.innerHTML !== origArena.innerHTML) {
+        cloneArena.innerHTML = origArena.innerHTML;
+      }
+      if (cloneAviso.textContent !== origAviso.textContent) {
+        cloneAviso.textContent = origAviso.textContent;
+      }
+    }
+  }
+
+  setInterval(syncLeve, 250);
+})();
+</script>
+<!-- /FONSECA_SYNC_AVISO_ONLY -->
+
+<!-- FONSECA_TEMA_TOAST_TTS -->
+<style id="fonseca-tema-roxo-azul-css">
+  :root {
+    --fonseca-accent-a: #3b82f6;
+    --fonseca-accent-b: #8b5cf6;
+  }
+  #fonseca-chat-backdrop {
+    position: fixed !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    width: min(74vw, 330px) !important;
+    height: min(44vh, 360px) !important;
+    border-radius: 0 18px 0 0 !important;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.45) 0%, rgba(13, 148, 136, 0.32) 52%, rgba(15, 23, 42, 0.68) 100%) !important;
+    border-top: 1px solid rgba(45, 212, 191, 0.55) !important;
+    border-right: 1px solid rgba(129, 140, 248, 0.48) !important;
+    backdrop-filter: blur(2.5px) !important;
+    pointer-events: none !important;
+    z-index: 10005 !important;
+  }
+  #fonseca-toast-acertos {
+    position: fixed;
+    top: 148px;
+    left: 10px;
+    max-width: min(64vw, 300px);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    pointer-events: none;
+    z-index: 10015;
+  }
+  .fonseca-toast-item {
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(37, 99, 235, 0.92), rgba(124, 58, 237, 0.92));
+    border: 1px solid rgba(196, 181, 253, 0.65);
+    color: #f8fafc;
+    font-weight: 800;
+    font-size: 0.78rem;
+    box-shadow: 0 8px 24px rgba(76, 29, 149, 0.45);
+    animation: fonsecaPodioCardIn 0.22s ease-out;
+  }
+  .fonseca-toast-grupo {
+    background: rgba(15, 23, 42, 0.9);
+    border-color: rgba(96, 165, 250, 0.6);
+    font-size: 0.72rem;
+  }
+  #fonseca-tts-toggle {
+    position: fixed;
+    top: 116px;
+    left: 10px;
+    z-index: 10020;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(167, 139, 250, 0.65);
+    background: rgba(15, 23, 42, 0.86);
+    color: #ede9fe;
+    font-size: 0.66rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+</style>
+<script>
+(function(){
+  if (window.__fonsecaToastTtsInit) return;
+  window.__fonsecaToastTtsInit = true;
+
+  if (!document.getElementById("fonseca-chat-backdrop")) {
+    const bg = document.createElement("div");
+    bg.id = "fonseca-chat-backdrop";
+    bg.setAttribute("aria-hidden", "true");
+    document.body.appendChild(bg);
+  }
+
+  let toastBox = document.getElementById("fonseca-toast-acertos");
+  if (!toastBox) {
+    toastBox = document.createElement("div");
+    toastBox.id = "fonseca-toast-acertos";
+    document.body.appendChild(toastBox);
+  }
+
+  let ttsAtivo = true;
+  let ttsDestravado = false;
+  let filaFala = [];
+  let falando = false;
+  let ultimaFalaMs = 0;
+
+  function destravarTts() {
+    if (ttsDestravado || !("speechSynthesis" in window)) return;
+    ttsDestravado = true;
+    try {
+      const u = new SpeechSynthesisUtterance("");
+      u.volume = 0;
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+  document.addEventListener("pointerdown", destravarTts, { once: true, passive: true });
+
+  function limparNomeParaTts(usuario) {
+    return String(usuario || "").replace(/^@+/, "").replace(/[_-]+/g, " ").trim();
+  }
+
+  function tocarProximaFala() {
+    if (!ttsAtivo || falando || !("speechSynthesis" in window)) return;
+    const item = filaFala.shift();
+    if (!item) return;
+
+    const agora = Date.now();
+    const espera = Math.max(0, 1200 - (agora - ultimaFalaMs));
+    setTimeout(() => {
+      if (!ttsAtivo) return;
+      try {
+        const utter = new SpeechSynthesisUtterance(item);
+        utter.lang = "pt-BR";
+        utter.rate = 1.08;
+        utter.pitch = 1.0;
+        falando = true;
+        utter.onend = utter.onerror = () => {
+          falando = false;
+          ultimaFalaMs = Date.now();
+          tocarProximaFala();
+        };
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utter);
+      } catch (_) {
+        falando = false;
+      }
+    }, espera);
+  }
+
+  function enfileirarFala(texto) {
+    if (!ttsAtivo || !texto) return;
+    if (filaFala.length >= 3) {
+      filaFala = [filaFala[0], "Mais acertos no chat"];
+      return;
+    }
+    filaFala.push(texto);
+    tocarProximaFala();
+  }
+
+  let bufferAcertos = [];
+  let timerAgrupar = null;
+
+  function flushAcertos() {
+    timerAgrupar = null;
+    if (!bufferAcertos.length) return;
+    const lista = bufferAcertos.splice(0, bufferAcertos.length);
+
+    const primeiro = lista[0];
+    const el1 = document.createElement("div");
+    el1.className = "fonseca-toast-item";
+    el1.textContent = primeiro.pos
+      ? `${primeiro.usuario} acertou! (${primeiro.pos}º)`
+      : `${primeiro.usuario} acertou!`;
+    toastBox.appendChild(el1);
+    setTimeout(() => el1.remove(), 2600);
+
+    if (lista.length > 1) {
+      const extras = lista.slice(1);
+      const nomes = extras.slice(0, 4).map(x => x.usuario).join(", ");
+      const elG = document.createElement("div");
+      elG.className = "fonseca-toast-item fonseca-toast-grupo";
+      elG.textContent = `+${extras.length} acertaram: ${nomes}`;
+      toastBox.appendChild(elG);
+      setTimeout(() => elG.remove(), 2800);
+      enfileirarFala(`${limparNomeParaTts(primeiro.usuario)} e mais ${extras.length} acertaram`);
+    } else {
+      enfileirarFala(`${limparNomeParaTts(primeiro.usuario)} acertou`);
+    }
+
+    while (toastBox.children.length > 4) {
+      toastBox.firstElementChild.remove();
+    }
+  }
+
+  window.fonsecaNotificarAcerto = function(usuario, pos) {
+    const userLimpo = String(usuario || "").trim();
+    if (!userLimpo) return;
+    const arroba = userLimpo.startsWith("@") ? userLimpo : "@" + userLimpo;
+    bufferAcertos.push({ usuario: arroba, pos: pos || null });
+    if (!timerAgrupar) {
+      timerAgrupar = setTimeout(flushAcertos, 900);
+    }
+  };
+
+  window.fonsecaToggleTts = function(estado) {
+    ttsAtivo = typeof estado === "boolean" ? estado : !ttsAtivo;
+    if (!ttsAtivo && "speechSynthesis" in window) {
+      filaFala = [];
+      window.speechSynthesis.cancel();
+    }
+    return ttsAtivo;
+  };
+
+  if (!document.getElementById("fonseca-tts-toggle")) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.id = "fonseca-tts-toggle";
+    b.textContent = "🔊 TTS ON";
+    b.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      destravarTts();
+      const ativo = window.fonsecaToggleTts();
+      b.textContent = ativo ? "🔊 TTS ON" : "🔇 TTS OFF";
+    });
+    document.body.appendChild(b);
+  }
+})();
+</script>
+<!-- /FONSECA_TEMA_TOAST_TTS -->
+<!-- FONSECA_CHAT_CALIBRADOR -->
+<style id="fonseca-chat-calibrador-css">
+  #fonseca-chat-calibrador {
+    position: fixed;
+    right: 10px;
+    top: 128px;
+    z-index: 2147483640;
+    width: 176px;
+    padding: 8px;
+    border-radius: 14px;
+    background: rgba(9, 13, 26, 0.92);
+    border: 1px solid rgba(56, 189, 248, 0.65);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    color: #e2e8f0;
+    font-family: system-ui, sans-serif;
+    font-size: 0.68rem;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  #fonseca-chat-calibrador.minimizado .cal-corpo {
+    display: none;
+  }
+  .cal-topo {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    font-weight: 800;
+    color: #7dd3fc;
+  }
+  .cal-btn {
+    border: 1px solid rgba(129, 140, 248, 0.55);
+    background: rgba(30, 41, 59, 0.95);
+    color: #f8fafc;
+    border-radius: 8px;
+    padding: 5px 6px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .cal-btn:active {
+    transform: scale(0.96);
+    background: rgba(59, 130, 246, 0.45);
+  }
+  .cal-grid-dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+  .cal-grid-tam {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+  .cal-acoes {
+    display: flex;
+    gap: 4px;
+  }
+  .cal-baixar {
+    flex: 1;
+    background: linear-gradient(90deg, #2563eb, #7c3aed);
+    border-color: rgba(196, 181, 253, 0.7);
+  }
+  .cal-info {
+    margin-top: 5px;
+    font-size: 0.6rem;
+    color: #94a3b8;
+    line-height: 1.25;
+    word-break: break-word;
+  }
+</style>
+<script>
+(function(){
+  if (window.__fonsecaChatCalibradorInit) return;
+  window.__fonsecaChatCalibradorInit = true;
+
+  const STORAGE_KEY = "fonseca_chat_backdrop_cfg_v1";
+  const padrao = { left: 0, bottom: 0, width: 260, height: 320, passo: 10, zIndex: 10005 };
+
+  function carregarCfg() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { ...padrao };
+      return { ...padrao, ...JSON.parse(raw) };
+    } catch (_) {
+      return { ...padrao };
+    }
+  }
+
+  let cfg = carregarCfg();
+
+  function garantirBackdrop() {
+    let bg = document.getElementById("fonseca-chat-backdrop");
+    if (!bg) {
+      bg = document.createElement("div");
+      bg.id = "fonseca-chat-backdrop";
+      bg.setAttribute("aria-hidden", "true");
+      document.body.appendChild(bg);
+    }
+    const s = bg.style;
+    s.setProperty("position", "fixed", "important");
+    s.setProperty("left", cfg.left + "px", "important");
+    s.setProperty("bottom", cfg.bottom + "px", "important");
+    s.setProperty("width", cfg.width + "px", "important");
+    s.setProperty("height", cfg.height + "px", "important");
+    s.setProperty("border-radius", "0 18px 18px 0", "important");
+    s.setProperty("background", "linear-gradient(180deg, rgba(15, 23, 42, 0.45) 0%, rgba(13, 148, 136, 0.34) 55%, rgba(15, 23, 42, 0.68) 100%)", "important");
+    s.setProperty("border-top", "1px solid rgba(45, 212, 191, 0.55)", "important");
+    s.setProperty("border-right", "1px solid rgba(129, 140, 248, 0.48)", "important");
+    s.setProperty("backdrop-filter", "blur(2.5px)", "important");
+    s.setProperty("pointer-events", "none", "important");
+    s.setProperty("z-index", String(cfg.zIndex), "important");
+    return bg;
+  }
+
+  function gerarCssTexto() {
+    return [
+      "#fonseca-chat-backdrop {",
+      "  position: fixed !important;",
+      `  left: ${cfg.left}px !important;`,
+      `  bottom: ${cfg.bottom}px !important;`,
+      `  width: ${cfg.width}px !important;`,
+      `  height: ${cfg.height}px !important;`,
+      "  border-radius: 0 18px 18px 0 !important;",
+      "  background: linear-gradient(180deg, rgba(15, 23, 42, 0.45) 0%, rgba(13, 148, 136, 0.34) 55%, rgba(15, 23, 42, 0.68) 100%) !important;",
+      "  border-top: 1px solid rgba(45, 212, 191, 0.55) !important;",
+      "  border-right: 1px solid rgba(129, 140, 248, 0.48) !important;",
+      "  backdrop-filter: blur(2.5px) !important;",
+      "  pointer-events: none !important;",
+      `  z-index: ${cfg.zIndex} !important;`,
+      "}"
+    ].join("\n");
+  }
+
+  function salvarEAtualizar(infoEl) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch (_) {}
+    garantirBackdrop();
+    if (infoEl) {
+      infoEl.textContent = `L:${cfg.left} B:${cfg.bottom} | W:${cfg.width} H:${cfg.height} | P:${cfg.passo}px`;
+    }
+  }
+
+  function montarUi() {
+    if (document.getElementById("fonseca-chat-calibrador")) return;
+    const box = document.createElement("div");
+    box.id = "fonseca-chat-calibrador";
+    box.innerHTML = `
+      <div class="cal-topo">
+        <span>🕹️ CHAT BG</span>
+        <button type="button" class="cal-btn" id="cal-min">—</button>
+      </div>
+      <div class="cal-corpo">
+        <div class="cal-grid-dpad">
+          <div></div>
+          <button type="button" class="cal-btn" data-act="up">▲</button>
+          <div></div>
+          <button type="button" class="cal-btn" data-act="left">◀</button>
+          <button type="button" class="cal-btn" data-act="step">P:10</button>
+          <button type="button" class="cal-btn" data-act="right">▶</button>
+          <div></div>
+          <button type="button" class="cal-btn" data-act="down">▼</button>
+          <div></div>
+        </div>
+        <div class="cal-grid-tam">
+          <button type="button" class="cal-btn" data-act="w-">+ Larg</button>
+          <button type="button" class="cal-btn" data-act="w+">- Larg</button>
+          <button type="button" class="cal-btn" data-act="h+">+ Alt</button>
+          <button type="button" class="cal-btn" data-act="h-">- Alt</button>
+        </div>
+        <div class="cal-acoes">
+          <button type="button" class="cal-btn cal-baixar" id="cal-baixar-css">⬇ Baixar CSS</button>
+          <button type="button" class="cal-btn" id="cal-reset">↺</button>
+        </div>
+        <div class="cal-info" id="cal-info"></div>
+      </div>
+    `;
+    document.body.appendChild(box);
+
+    const infoEl = box.querySelector("#cal-info");
+    const stepBtn = box.querySelector('[data-act="step"]');
+
+    box.querySelector("#cal-min").addEventListener("click", (e) => {
+      e.stopPropagation();
+      box.classList.toggle("minimizado");
+    });
+
+    box.querySelectorAll("[data-act]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const act = btn.getAttribute("data-act");
+        const p = cfg.passo;
+        if (act === "up") cfg.bottom += p;
+        if (act === "down") cfg.bottom = Math.max(-200, cfg.bottom - p);
+        if (act === "left") cfg.left -= p;
+        if (act === "right") cfg.left += p;
+        if (act === "w+") cfg.width = Math.min(1200, cfg.width + p * 2);
+        if (act === "w-") cfg.width = Math.max(40, cfg.width - p * 2);
+        if (act === "h+") cfg.height = Math.min(1200, cfg.height + p * 2);
+        if (act === "h-") cfg.height = Math.max(40, cfg.height - p * 2);
+        if (act === "step") {
+          cfg.passo = cfg.passo === 10 ? 2 : cfg.passo === 2 ? 25 : 10;
+          stepBtn.textContent = "P:" + cfg.passo;
+        }
+        salvarEAtualizar(infoEl);
+      });
+    });
+
+    box.querySelector("#cal-reset").addEventListener("click", (e) => {
+      e.stopPropagation();
+      cfg = { ...padrao };
+      stepBtn.textContent = "P:" + cfg.passo;
+      salvarEAtualizar(infoEl);
+    });
+
+    box.querySelector("#cal-baixar-css").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const css = gerarCssTexto();
+      const blob = new Blob([css], { type: "text/css;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "fonseca-chat-backdrop.css";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      console.log(css);
+    });
+
+    salvarEAtualizar(infoEl);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", montarUi);
+  } else {
+    montarUi();
+  }
+})();
+</script>
+<!-- /FONSECA_CHAT_CALIBRADOR -->
+</body>
+</html>

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Divas vs Feras — Solo</title>
+  <style>
+    *{box-sizing:border-box}
+    html,body{margin:0;width:100%;height:100%;background:#02050d;color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;overflow:hidden}
+    .tela{position:relative;width:100%;max-width:480px;height:100dvh;margin:0 auto;background:radial-gradient(circle at 50% 0%,#122b66 0%,#060d1f 48%,#02040a 100%);display:flex;flex-direction:column;padding:4px 8px 8px;gap:6px}
+    .banner{position:relative;width:100%;height:104px;border-radius:12px;overflow:hidden;background:transparent;border:none;box-shadow:none;display:flex;align-items:center;justify-content:center}
+    .banner img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 24%;transform:scale(1.18)}
+    .barra{position:relative;display:grid;grid-template-columns:1.05fr 1fr;gap:12px;align-items:center;padding:0 2px}
+    .barra::after{content:"";position:absolute;left:50%;top:10%;bottom:10%;width:2px;transform:translateX(-50%);background:linear-gradient(180deg,transparent,#38bdf8,#a855f7,transparent);pointer-events:none}
+    .tema{background:linear-gradient(180deg,rgba(14,44,112,.92) 0%,rgba(5,16,44,.96) 100%);border:1.5px solid rgba(125,211,252,.75);border-radius:14px;padding:6px 12px;box-shadow:0 0 14px rgba(56,189,248,.22),inset 0 1px 0 rgba(255,255,255,.22)}
+    .tema small{display:block;font-size:10px;font-weight:900;letter-spacing:.08em;color:#bae6fd;text-transform:uppercase}
+    .tema b{display:block;font-size:16px;font-weight:900;color:#fde047;line-height:1.15;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 8px rgba(0,0,0,.65)}
+    .timer{position:relative;background:linear-gradient(180deg,rgba(15,52,130,.92) 0%,rgba(5,18,48,.96) 100%);border:1.5px solid #38bdf8;border-radius:16px;height:52px;display:grid;place-items:center;font-size:25px;font-weight:900;letter-spacing:.04em;color:#f8fafc;box-shadow:0 0 16px rgba(56,189,248,.28),inset 0 0 0 2px rgba(2,6,23,.65)}
+    .timer::after{content:"";position:absolute;inset:4px;border:1px dashed rgba(186,230,253,.55);border-radius:12px;pointer-events:none}
+    .arena{position:relative;flex:1;min-height:0;border-radius:18px;padding:2.5px;background:linear-gradient(160deg,#38bdf8 0%,#60a5fa 45%,#c084fc 82%,#f472b6 100%);box-shadow:0 0 20px rgba(96,165,250,.28)}
+    .inner{position:relative;width:100%;height:100%;border-radius:15.5px;overflow:hidden;background:#ffffff}
+    video,canvas{position:absolute;inset:0;width:100%;height:100%}
+    video{object-fit:cover;display:none}
+    canvas{touch-action:none;z-index:2}
+    .hud{position:absolute;top:8px;right:8px;z-index:4;width:176px;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+    .card{background:linear-gradient(180deg,rgba(17,52,132,.92) 0%,rgba(6,18,52,.95) 100%);border:1.5px solid rgba(125,211,252,.72);border-radius:14px;padding:7px 9px;box-shadow:0 6px 16px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.22)}
+    .card h4{margin:0 0 5px;font-size:11.5px;font-weight:900;color:#fde047;letter-spacing:.04em;display:flex;align-items:center;gap:5px}
+    .row{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:2.5px 4px;margin-bottom:2px;border-radius:8px;background:rgba(2,10,28,.45);color:#f8fafc}
+    .row:last-child{margin-bottom:0}
+    .row span:first-child{display:flex;align-items:center;gap:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .row span:first-child::before{content:"";width:14px;height:14px;border-radius:999px;flex:0 0 14px;background:linear-gradient(135deg,#cbd5e1,#64748b);border:1px solid rgba(255,255,255,.45)}
+    .m-box{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700}
+    .m-box::before{content:"?";width:34px;height:34px;border-radius:999px;display:grid;place-items:center;font-size:16px;font-weight:900;color:#fef08a;background:radial-gradient(circle at 30% 25%,#94a3b8,#334155 70%);border:2px solid #facc15;box-shadow:0 0 10px rgba(250,204,21,.35)}
+    .m-user{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e2e8f0}
+    .m-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 12px;border-radius:999px;background:linear-gradient(180deg,#fde047,#eab308);color:#1e1b04;font-size:11.5px;font-weight:900;border:1px solid #fef9c3}
+    .btn-menu-flutuante{position:fixed;right:14px;bottom:14px;z-index:20;width:54px;height:54px;border-radius:999px;border:1.5px solid rgba(148,163,184,.55);background:radial-gradient(circle at 30% 25%,#1e293b,#090f1d);color:#fff;font-size:22px;font-weight:900;display:grid;place-items:center;box-shadow:0 8px 22px rgba(0,0,0,.6)}
+    .gaveta,.modal{position:fixed;inset:0;z-index:40;background:rgba(2,6,23,.82);display:none;align-items:flex-end;justify-content:center}
+    .gaveta.on,.modal.on{display:flex}
+    .painel{width:100%;max-width:480px;max-height:84dvh;background:#0a1328;border-top:2px solid #38bdf8;border-radius:18px 18px 0 0;padding:14px;overflow-y:auto}
+    .acao{width:100%;text-align:left;padding:11px 12px;margin-bottom:8px;border-radius:12px;border:1px solid rgba(125,211,252,.35);background:#122142;color:#fff;font-size:14px;font-weight:700}
+    .grid40{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0;font-size:12px}
+    .grid40 div{background:#101c38;border:1px solid rgba(148,163,184,.25);border-radius:8px;padding:6px 8px}
+  </style>
+</head>
+<body>
+  <script>
+    window.addEventListener('error', function(e){
+      console.error('SOLO_ERR:', e.lineno, e.message);
+    });
+  </script>
+  <div class="tela">
+    <header class="banner">
+      <img src="assets/banner-fonseca.png?v=6" alt="Banner Divas vs Feras" />
+    </header>
+    <section class="barra">
+      <div class="tema"><small>TEMA</small><b id="tema">1/40 • VOA</b></div>
+      <div class="timer" id="timer">00:45</div>
+    </section>
+    <main class="arena">
+      <div class="inner">
+        <video id="cam" autoplay playsinline muted></video>
+        <canvas id="quadro" width="720" height="1080"></canvas>
+        <aside class="hud">
+          <div class="card"><h4>👑 TOP 1</h4><div id="top1"><div class="row"><span>1º @aguardando</span><span>0</span></div></div></div>
+          <div class="card"><h4>❤️ TAP</h4><div id="taps"><div class="row"><span>1º @aguardando</span><span>0</span></div></div></div>
+          <div class="card"><h4>👑 TOP MOEDAS</h4><div class="m-box"><div class="m-user" id="m-user">@top_doacao</div><span class="m-badge" id="m-qtd">0</span></div></div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <button class="btn-menu-flutuante" type="button" id="btn-menu" aria-label="Menu">☰</button>
+
+  <div class="gaveta" id="menu-gaveta"><div class="painel">
+    <button class="acao" type="button" id="abrir-lista-40">📄 Lista dos 40 desenhos (travada)</button>
+    <button class="acao" type="button" id="acao-prox">⏭️ Próximo (1 → 40)</button>
+    <button class="acao" type="button" id="acao-limpar">🧹 Limpar quadro</button>
+    <button class="acao" type="button" id="acao-cam">📷 Câmera</button>
+    <button class="acao" type="button" id="acao-teste">🧪 Testar acerto atual</button>
+    <button class="acao" type="button" id="fechar-menu">Fechar</button>
+  </div></div>
+
+  <div class="modal" id="modal-lista"><div class="painel">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <b>Lista travada (40 de 200)</b>
+      <button class="acao" style="width:auto;margin:0;padding:6px 10px;" type="button" id="btn-resortear">🔀 Alterar ordem</button>
+    </div>
+    <div class="grid40" id="grid-lista-40"></div>
+    <button class="acao" type="button" id="fechar-lista">Fechar</button>
+  </div></div>
+  <script>
+    const BANCO_200 = [
+      ["Abacaxi","FRUTA"],["Avião","VOA"],["Baleia","MAR"],["Banana","FRUTA"],["Bicicleta","TRANSPORTE"],
+      ["Cachorro","ANIMAL"],["Cadeira","MÓVEL"],["Camelo","DESERTO"],["Caminhão","TRANSPORTE"],["Caneta","ESCOLA"],
+      ["Cavalo","ANIMAL"],["Celular","OBJETO"],["Chave","OBJETO"],["Coelho","ANIMAL"],["Coroa","REALEZA"],
+      ["Dragão","FANTASIA"],["Elefante","ANIMAL"],["Escada","CASA"],["Escudo","GUERRA"],["Estrela","CÉU"],
+      ["Faca","COZINHA"],["Foguete","ESPAÇO"],["Formiga","INSETO"],["Gato","ANIMAL"],["Girafa","ANIMAL"],
+      ["Guitarra","MÚSICA"],["Helicóptero","VOA"],["Ilha","NATUREZA"],["Jacaré","ANIMAL"],["Janela","CASA"],
+      ["Laranja","FRUTA"],["Leão","ANIMAL"],["Lua","CÉU"],["Martelo","FERRAMENTA"],["Melancia","FRUTA"],
+      ["Microfone","PALCO"],["Moto","TRANSPORTE"],["Navio","MAR"],["Nuvem","CÉU"],["Óculos","ACESSÓRIO"],
+      ["Onça","ANIMAL"],["Palhaço","CIRCO"],["Panda","ANIMAL"],["Pássaro","VOA"],["Peixe","MAR"],
+      ["Piano","MÚSICA"],["Pinguim","GELO"],["Pipa","VOA"],["Pizza","COMIDA"],["Polvo","MAR"],
+      ["Ponte","CIDADE"],["Porta","CASA"],["Prédio","CIDADE"],["Queijo","COMIDA"],["Rato","ANIMAL"],
+      ["Relógio","TEMPO"],["Robô","TEC"],["Rosa","FLOR"],["Sapo","ANIMAL"],["Sapato","ROUPA"],
+      ["Sol","CÉU"],["Tartaruga","MAR"],["Telefone","OBJETO"],["Tesoura","OBJETO"],["Tigre","ANIMAL"],
+      ["Tomate","FRUTA"],["Touro","ANIMAL"],["Trem","TRANSPORTE"],["Troféu","ESPORTE"],["Uva","FRUTA"],
+      ["Vaca","ANIMAL"],["Vassoura","LIMPEZA"],["Vela","LUZ"],["Violão","MÚSICA"],["Vulcão","NATUREZA"],
+      ["Xícara","COZINHA"],["Zebra","ANIMAL"],["Âncora","MAR"],["Árvore","NATUREZA"],["Ímã","CIÊNCIA"],
+      ["Abelha","INSETO"],["Águia","VOA"],["Alho","COZINHA"],["Ambulância","CIDADE"],["Anel","JOIA"],
+      ["Aranha","INSETO"],["Arco","ESPORTE"],["Balão","FESTA"],["Bateria","MÚSICA"],["Bola","ESPORTE"],
+      ["Bolsa","MODA"],["Bomba","JOGO"],["Boneca","BRINQUEDO"],["Boné","ROUPA"],["Borboleta","INSETO"],
+      ["Bota","CALÇADO"],["Bússola","AVENTURA"],["Cacto","DESERTO"],["Cadeado","SEGURANÇA"],["Cafeteira","COZINHA"],
+      ["Camisa","ROUPA"],["Canguru","ANIMAL"],["Canoa","MAR"],["Capacete","SEGURANÇA"],["Caranguejo","MAR"],
+      ["Castelo","HISTÓRIA"],["Cérebro","CORPO"],["Chapéu","ROUPA"],["Chuva","CLIMA"],["Cisne","LAGO"],
+      ["Coco","FRUTA"],["Cofrinho","DINHEIRO"],["Colher","COZINHA"],["Cometa","ESPAÇO"],["Compassos","ESCOLA"],
+      ["Computador","TEC"],["Concha","MAR"],["Coração","SÍMBOLO"],["Corda","ESPORTE"],["Coruja","AVE"],
+      ["Cozinha","CASA"],["Crânio","TERROR"],["Dado","JOGO"],["Diamante","JOIA"],["Dinossauro","HISTÓRIA"],
+      ["Disco","MÚSICA"],["Golfinho","MAR"],["Doutor","PROFISSÃO"],["Duende","FANTASIA"],["Eixo","MECÂNICA"],
+      ["Envelope","CORREIO"],["Escova","BANHO"],["Espada","GUERRA"],["Espelho","CASA"],["Esponja","LIMPEZA"],
+      ["Esquilo","ANIMAL"],["Estátua","ARTE"],["Estetoscópio","SAÚDE"],["Extintor","SEGURANÇA"],["Fada","FANTASIA"],
+      ["Farol","MAR"],["Fantasma","TERROR"],["Ferro","CASA"],["Fita","OBJETO"],["Flecha","ARCO"],
+      ["Flor","NATUREZA"],["Flauta","MÚSICA"],["Fogão","COZINHA"],["Fogueira","CAMPING"],["Folha","NATUREZA"],
+      ["Fonte","PRAÇA"],["Formão","OFICINA"],["Foto","CÂMERA"],["Frigideira","COZINHA"],["Funil","COZINHA"],
+      ["Gaiola","AVE"],["Galo","AVE"],["Garfo","COZINHA"],["Garrafa","BEBIDA"],["Gaveta","MÓVEL"],
+      ["Geladeira","COZINHA"],["Gelo","CLIMA"],["Gênio","FANTASIA"],["Globo","MAPA"],["Gnomo","FANTASIA"],
+      ["Gola","ROUPA"],["Goleiro","FUTEBOL"],["Golfinho2","MAR"],["Gongo","MÚSICA"],["Gorila","ANIMAL"],
+      ["Gota","ÁGUA"],["Grampeador","ESCRITÓRIO"],["Grilo","INSETO"],["Guarda","CIDADE"],["Halter","ACADEMIA"],
+      ["Harpa","MÚSICA"],["Hidrante","CIDADE"],["Hipopótamo","ANIMAL"],["Hiena","ANIMAL"],["Holofote","PALCO"],
+      ["Iglu","GELO"],["Inseto","NATUREZA"],["Isqueiro","FOGO"],["Jacuzzi","LAZER"],["Jaguatirica","ANIMAL"],
+      ["Jarra","COZINHA"],["Jato","VOA"],["Javali","ANIMAL"],["Jiboia","COBRA"],["Joystick","GAMES"],
+      ["Juiz","ESPORTE"],["Karatê","LUTA"],["Kiwi","FRUTA"],["Lâmpada","LUZ"],["Lança","GUERRA"],
+      ["Lápis","ESCOLA"],["Lata","RECICLAGEM"],["Lavadora","CASA"],["Leque","ACESSÓRIO"],["Livro","ESTUDO"]
+    ];
+    const KEY='fonseca_v2_lista40_v1';
+    function sortear40(){const a=BANCO_200.map(([nome,tema])=>({nome,tema}));for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a.slice(0,40).map((x,i)=>({...x,ordem:i+1}));}
+    function carregar(novo){if(!novo){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(s)&&s.length===40)return s;}catch(_){}}const n=sortear40();localStorage.setItem(KEY,JSON.stringify(n));return n;}
+    let lista40=carregar(false), idx=0, inicio=Date.now(), resolvido=false, seg=45;
+    const pts={}, taps={}, moedas={};
+    const temaEl=document.getElementById('tema'), timerEl=document.getElementById('timer');
+    const top1El=document.getElementById('top1'), tapsEl=document.getElementById('taps'), mUser=document.getElementById('m-user'), mQtd=document.getElementById('m-qtd');
+    const quadro=document.getElementById('quadro'), ctx=quadro.getContext('2d'), cam=document.getElementById('cam');
+    let stream=null;
+    const norm=(s)=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+    function prox(){idx=(idx+1)%lista40.length;seg=45;inicio=Date.now();resolvido=false;temaEl.textContent=`${lista40[idx].ordem}/40 • ${lista40[idx].tema}`;}
+    temaEl.textContent=`${lista40[idx].ordem}/40 • ${lista40[idx].tema}`;
+    function renderRank(el,map,suf){const arr=Object.entries(map).sort((a,b)=>b[1]-a[1]).slice(0,3);el.innerHTML=arr.length?arr.map(([u,v],i)=>`<div class="row"><span>${i+1}º ${u}</span><span>${v}${suf}</span></div>`).join(''):'<div class="row"><span>1º @aguardando</span><span>0</span></div>';}
+    function onEvento(ev){
+      if(!ev||typeof ev!=='object')return;
+      const u='@'+String(ev.uniqueId||ev.usuario||'user').replace(/^@/,'');
+      if(ev.type==='bridge')return;
+      if(ev.type==='chat'){const msg=String(ev.comment||ev.message||ev.text||'');const alvo=norm(lista40[idx].nome);if(!resolvido&&alvo&&norm(msg).includes(alvo)){resolvido=true;pts[u]=(pts[u]||0)+1;renderRank(top1El,pts,' pt');}return;}
+      if(ev.type==='like'){taps[u]=(taps[u]||0)+(Number(ev.likeCount||1)||1);renderRank(tapsEl,taps,'');return;}
+      if(ev.type==='gift'){const q=(Number(ev.diamondCount||1)||1)*(Number(ev.repeatCount||1)||1);moedas[u]=(moedas[u]||0)+q;const top=Object.entries(moedas).sort((a,b)=>b[1]-a[1])[0];if(top){mUser.textContent=top[0];mQtd.textContent=String(top[1]);}}
+    }
+    let draw=false;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#0f172a';ctx.lineWidth=8;
+    const pt=(e)=>{const r=quadro.getBoundingClientRect();return{x:((e.clientX-r.left)/r.width)*quadro.width,y:((e.clientY-r.top)/r.height)*quadro.height};};
+    quadro.addEventListener('pointerdown',(e)=>{draw=true;const p=pt(e);ctx.beginPath();ctx.moveTo(p.x,p.y);});
+    quadro.addEventListener('pointermove',(e)=>{if(!draw)return;const p=pt(e);ctx.lineTo(p.x,p.y);ctx.stroke();});
+    ['pointerup','pointercancel','pointerleave'].forEach(ev=>quadro.addEventListener(ev,()=>{draw=false;}));
+    const gav=document.getElementById('menu-gaveta'), mod=document.getElementById('modal-lista'), grid=document.getElementById('grid-lista-40');
+    const draw40=()=>{grid.innerHTML=lista40.map(it=>`<div><b>${it.ordem}.</b> ${it.nome} <span style="opacity:.65">(${it.tema})</span></div>`).join('');};
+    document.getElementById('btn-menu').onclick=()=>gav.classList.add('on');
+    document.getElementById('fechar-menu').onclick=()=>gav.classList.remove('on');
+    document.getElementById('abrir-lista-40').onclick=()=>{if(!confirm('Abrir a lista travada dos 40 desenhos?'))return;draw40();gav.classList.remove('on');mod.classList.add('on');};
+    document.getElementById('btn-resortear').onclick=()=>{if(!confirm('ALTERAR a ordem dos 40 desenhos agora?'))return;lista40=carregar(true);idx=0;seg=45;inicio=Date.now();resolvido=false;temaEl.textContent=`${lista40[0].ordem}/40 • ${lista40[0].tema}`;draw40();};
+    document.getElementById('fechar-lista').onclick=()=>mod.classList.remove('on');
+    document.getElementById('acao-prox').onclick=()=>{prox();gav.classList.remove('on');};
+    document.getElementById('acao-limpar').onclick=()=>{ctx.clearRect(0,0,quadro.width,quadro.height);gav.classList.remove('on');};
+    document.getElementById('acao-cam').onclick=async()=>{gav.classList.remove('on');if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;cam.srcObject=null;cam.style.display='none';return;}try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});cam.srcObject=stream;cam.style.display='block';await cam.play().catch(()=>{});}catch(_){}};
+    document.getElementById('acao-teste').onclick=()=>{const a=lista40[idx];onEvento({type:'chat',uniqueId:'teste_live',comment:a.nome});onEvento({type:'like',uniqueId:'tap_user',likeCount:25});onEvento({type:'gift',uniqueId:'rei_live',diamondCount:10,repeatCount:1});gav.classList.remove('on');};
+    setInterval(()=>{seg=seg>0?seg-1:45;timerEl.textContent=`00:${String(seg).padStart(2,'0')}`;},1000);
+    const es=new EventSource(`${location.origin}/api/stream`);
+    es.onmessage=(m)=>{try{onEvento(JSON.parse(m.data));}catch(_){}};
+  </script>
+
+<script>
+/*CAL_JS*/
+    (function(){
+      const KEY_Y='fonseca_banner_y_v1';
+      const img=document.querySelector('.banner img');
+      const valEl=document.getElementById('cal-val');
+      if(!img||!valEl)return;
+      let y=Number(localStorage.getItem(KEY_Y));
+      if(Number.isNaN(y))y=-14;
+      const aplicar=()=>{
+        y=Math.max(-60,Math.min(40,y));
+        img.style.height='165%';
+        img.style.objectFit='cover';
+        img.style.objectPosition=`50% ${Math.max(0,Math.min(100,50+y))}%`;
+        img.style.transform=`translateY(${y}%)`;
+        valEl.textContent=`${y}%`;
+        localStorage.setItem(KEY_Y,String(y));
+      };
+      aplicar();
+      document.getElementById('cal-up').onclick=()=>{y-=2;aplicar();};
+      document.getElementById('cal-down').onclick=()=>{y+=2;aplicar();};
+      document.getElementById('cal-dl').onclick=()=>{
+        const cssTxt=`.banner{position:relative;width:100%;height:84px;border-radius:16px;overflow:hidden;border:1.5px solid rgba(96,165,250,.55);background:#071129;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.banner img{display:block;width:100%;height:165%;object-fit:cover;object-position:50% ${Math.max(0,Math.min(100,50+y))}%;transform:translateY(${y}%)}
+`;
+        const blob=new Blob([cssTxt],{type:'text/css;charset=utf-8'});
+        const a=document.createElement('a');
+        a.href=URL.createObjectURL(blob);
+        a.download='banner-divas-feras.css';
+        document.body.appendChild(a);a.click();a.remove();
+        setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+      };
+    })();
+    /*CAL_JS*/
+  </script>
+
+<script>
+/*CAL_JS*/
+    (function(){
+      const KEY_Y='fonseca_banner_px_v1';
+      const KEY_S='fonseca_banner_scale_v1';
+      const box=document.querySelector('.banner');
+      const img=document.querySelector('.banner img');
+      const valEl=document.getElementById('cal-val');
+      if(!box||!img||!valEl)return;
+      let y=Number(localStorage.getItem(KEY_Y));
+      if(Number.isNaN(y))y=0;
+      let scale=Number(localStorage.getItem(KEY_S));
+      if(Number.isNaN(scale)||scale<=0)scale=100;
+      const aplicar=()=>{
+        const maxMove=Math.max(24,Math.round(box.clientHeight*0.8));
+        y=Math.max(-maxMove,Math.min(maxMove,y));
+        scale=Math.max(40,Math.min(220,scale));
+        img.style.maxWidth='100%';
+        img.style.maxHeight='100%';
+        img.style.width='auto';
+        img.style.height='auto';
+        img.style.objectFit='contain';
+        img.style.transformOrigin='50% 50%';
+        img.style.transform=`translateY(${y}px) scale(${(scale/100).toFixed(2)})`;
+        valEl.textContent=`${y}px • ${scale}%`;
+        localStorage.setItem(KEY_Y,String(y));
+        localStorage.setItem(KEY_S,String(scale));
+      };
+      aplicar();
+      window.addEventListener('resize',aplicar);
+      document.getElementById('cal-up').onclick=()=>{y-=4;aplicar();};
+      document.getElementById('cal-down').onclick=()=>{y+=4;aplicar();};
+      document.getElementById('cal-plus').onclick=()=>{scale+=5;aplicar();};
+      document.getElementById('cal-minus').onclick=()=>{scale-=5;aplicar();};
+      document.getElementById('cal-dl').onclick=()=>{
+        const styleTag=document.querySelector('style');
+        const baseCss=styleTag?styleTag.textContent.replace(/\/\*CAL_CSS\*\/[\s\S]*?\/\*CAL_CSS\*\//g,''):'';
+        const zoom=(scale/100).toFixed(2);
+        const cssTxt=
+`/* CSS COMPLETO - DIVAS VS FERAS (SOLO) */
+${baseCss.trim()}
+
+/* AJUSTE ATUAL DO BANNER (SEM CORTE) */
+.banner{
+  position:relative;
+  width:100%;
+  min-height:92px;
+  max-height:140px;
+  border-radius:16px;
+  overflow:hidden;
+  border:1.5px solid rgba(96,165,250,.55);
+  background:#071129;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  box-shadow:0 6px 18px rgba(0,0,0,.45);
+}
+.banner img{
+  display:block;
+  max-width:100%;
+  max-height:100%;
+  width:auto;
+  height:auto;
+  object-fit:contain;
+  transform-origin:50% 50%;
+  transform:translateY(${y}px) scale(${zoom});
+}
+`;
+        const blob=new Blob([cssTxt],{type:'text/css;charset=utf-8'});
+        const a=document.createElement('a');
+        a.href=URL.createObjectURL(blob);
+        a.download='solo-completo.css';
+        document.body.appendChild(a);a.click();a.remove();
+        setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+      };
+    })();
+    /*CAL_JS*/
+  </script>
+</body>
+</html>
