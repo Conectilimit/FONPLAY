@@ -2,7 +2,7 @@ const CACHE_NAME = "fonplay-shell-v1";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
-  "./manifest.json"
+  "./manifest.fonplay.json"
 ];
 
 self.addEventListener("install", (event) => {
